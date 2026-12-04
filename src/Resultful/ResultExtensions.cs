@@ -67,6 +67,9 @@ namespace Resultful
         /// <param name="message">The error's message.</param>
         /// <remarks>Explicit, so a <see cref="string"/> is never an error by accident (decision 14). Same as <c>Error.From(message).Fail&lt;T&gt;()</c>.</remarks>
         /// <exception cref="ArgumentNullException"><paramref name="message"/> is <c>null</c>.</exception>
+#if NET
+        [System.Diagnostics.StackTraceHidden]
+#endif
         public static Result<T> Fail<T>(string message)
             => new Result<T>(Error.From(message.ThrowIfDefault(nameof(message))));
 
@@ -134,6 +137,9 @@ namespace Resultful
         /// <param name="message">The error's message.</param>
         /// <remarks>Explicit, so a <see cref="string"/> is never an error by accident (decision 14). Same as <c>Result.Fail(Error.From(message))</c>. Returned <c>VoidResult</c> before 0.3.</remarks>
         /// <exception cref="ArgumentNullException"><paramref name="message"/> is <c>null</c>.</exception>
+#if NET
+        [System.Diagnostics.StackTraceHidden]
+#endif
         public static Result<Unit> Fail(string message)
             => new Result<Unit>(Error.From(message.ThrowIfDefault(nameof(message))));
 

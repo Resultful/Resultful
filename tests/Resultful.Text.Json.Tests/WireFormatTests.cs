@@ -21,6 +21,24 @@ public class WireFormatTests
             """,
             Result.Fail<Order>(new OrderNotFound(2) { Cause = Error.From("db") }.WithContext("loading")));
 
+    // Proposed decision 26: the stack an error records is never written, so turning capture on changes no payload.
+    [Fact]
+    public void A_recorded_stack_is_never_written()
+    {
+        var plain = JsonSerializer.Serialize(Result.Fail<Order>(new OrderLocked(7, "ann") { Cause = Error.From("db") }), Wire.Web());
+        Error.CaptureStackTraces = true;
+        try
+        {
+            var error = new OrderLocked(7, "ann") { Cause = Error.From("db") };
+            Assert.NotNull(error.Origin());
+            Assert.Equal(plain, JsonSerializer.Serialize(Result.Fail<Order>(error), Wire.Web()));
+        }
+        finally
+        {
+            Error.CaptureStackTraces = false;
+        }
+    }
+
     [Fact]
     public void Members_are_written_in_the_fixed_order() =>
         JsonAssert.EqualOrdered(

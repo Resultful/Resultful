@@ -164,6 +164,7 @@ Resultful.Error.Context.init -> void
 Resultful.Error.Error(Resultful.Error! original) -> void
 Resultful.Error.Error(string! message) -> void
 Resultful.Error.Message.get -> string!
+Resultful.Error.Origin() -> System.Diagnostics.StackTrace?
 Resultful.Error.TryFind<TError>(out TError? found) -> bool
 Resultful.ErrorExtensions
 Resultful.IErrorUnion
@@ -241,6 +242,8 @@ Resultful.VoidResult.TeeErrorAsync(System.Func<Resultful.Error!, System.Threadin
 Resultful.VoidResult<TError>.MapError(System.Func<TError, Resultful.Error!>! errorMapFunc) -> Resultful.VoidResult
 Resultful.VoidResult<TError>.MapErrorAsync(System.Func<TError, System.Threading.Tasks.Task<Resultful.Error!>!>! errorMapFunc) -> System.Threading.Tasks.Task<Resultful.VoidResult>!
 abstract Resultful.Error.<Clone>$() -> Resultful.Error!
+static Resultful.Error.CaptureStackTraces.get -> bool
+static Resultful.Error.CaptureStackTraces.set -> void
 override Resultful.Error.Equals(object? obj) -> bool
 override Resultful.Error.GetHashCode() -> int
 override Resultful.MessageError.Equals(object? obj) -> bool

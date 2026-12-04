@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Runtime.CompilerServices;
@@ -25,14 +26,45 @@ namespace Resultful
         private const int MaxPrintDepth = 64;
         private const int MaxPrintCount = 1000;
 
+        // The AppContext switch that turns on CaptureStackTraces at start-up (proposed decision 26).
+        private const string CaptureSwitch = "Resultful.Error.CaptureStackTraces";
+
+        private static volatile bool _captureStackTraces = AppContext.TryGetSwitch(CaptureSwitch, out var on) && on;
+
         private IReadOnlyList<string> _context = NoContext;
+
+        // Never compared, hashed or printed: two errors that differ only in where they were created are equal.
+        private readonly StackTrace? _origin;
 
         /// <summary>Creates an error with a message for people to read.</summary>
         /// <param name="message">What went wrong, in a sentence.</param>
+        /// <remarks>When <see cref="CaptureStackTraces"/> is on, also records <see cref="Origin"/>, the stack here.</remarks>
         /// <exception cref="ArgumentNullException"><paramref name="message"/> is <c>null</c>.</exception>
+#if NET
+        [StackTraceHidden]
+#endif
         protected Error(string message)
         {
             Message = message ?? throw new ArgumentNullException(nameof(message));
+            if (_captureStackTraces)
+            {
+                // Skips this constructor; the derived record's constructor is the first frame, then whoever created it.
+                _origin = new StackTrace(1, fNeedFileInfo: true);
+            }
+        }
+
+        /// <summary>
+        /// Whether each new error records the stack where it was created, in <see cref="Origin"/>. Off unless the
+        /// <c>Resultful.Error.CaptureStackTraces</c> AppContext switch is set, or this is set at start-up.
+        /// </summary>
+        /// <remarks>
+        /// For development and diagnosis: capturing costs microseconds and allocates on every error. Errors created
+        /// before it is turned on keep no stack; turning it off doesn't remove a stack already recorded.
+        /// </remarks>
+        public static bool CaptureStackTraces
+        {
+            get => _captureStackTraces;
+            set => _captureStackTraces = value;
         }
 
         /// <summary>What went wrong, for people to read.</summary>
@@ -40,6 +72,20 @@ namespace Resultful
 
         /// <summary>The lower error this one wraps, if any. Find it, or anything under it, with <see cref="TryFind{TError}"/>.</summary>
         public Error? Cause { get; init; }
+
+        /// <summary>
+        /// The stack where this error was created, if <see cref="CaptureStackTraces"/> was on then; otherwise <c>null</c>.
+        /// </summary>
+        /// <remarks>
+        /// A copy made with <c>with</c> or <see cref="ErrorExtensions.WithContext{TError}(TError, string)"/> keeps the
+        /// original's stack, so it still says where the failure started. An error in an error union is reached through
+        /// <see cref="IErrorUnion.Error"/>. The stack is not part of equality, the hash code, <see cref="ToString"/> or
+        /// any wire format (<see cref="ErrorWire"/>): it is for logs and debuggers only. A method, not a property, so
+        /// serializers and loggers that read every public property never write it. After an <c>await</c> it shows
+        /// only the frames since the method resumed.
+        /// </remarks>
+        /// <returns>The stack where this error was created, or <c>null</c>.</returns>
+        public StackTrace? Origin() => _origin;
 
         /// <summary>Notes added on the way up with <see cref="ErrorExtensions.WithContext{TError}(TError, string)"/>, innermost first.</summary>
         /// <remarks>Never <c>null</c>. Setting it copies the list, so a later change to the list given has no effect.</remarks>
@@ -54,6 +100,9 @@ namespace Resultful
         /// <param name="message">What went wrong, in a sentence.</param>
         /// <returns>A <see cref="MessageError"/> with <paramref name="message"/>, no cause and no context.</returns>
         /// <exception cref="ArgumentNullException"><paramref name="message"/> is <c>null</c>.</exception>
+#if NET
+        [StackTraceHidden]
+#endif
         public static Error From(string message) => new MessageError(message);
 
         /// <summary>The errors held inside this one, such as the list in a <see cref="ValidationFailed{TError}"/>.</summary>
@@ -290,6 +339,9 @@ namespace Resultful
         /// <summary>Creates an error with only a message.</summary>
         /// <param name="message">What went wrong, in a sentence.</param>
         /// <exception cref="ArgumentNullException"><paramref name="message"/> is <c>null</c>.</exception>
+#if NET
+        [StackTraceHidden]
+#endif
         public MessageError(string message)
             : base(message)
         {
@@ -311,6 +363,9 @@ namespace Resultful
         /// <param name="errors">The errors, in order. At least one, and none <c>null</c>.</param>
         /// <exception cref="ArgumentNullException"><paramref name="errors"/> is <c>null</c>.</exception>
         /// <exception cref="ArgumentException"><paramref name="errors"/> is empty or holds <c>null</c>.</exception>
+#if NET
+        [StackTraceHidden]
+#endif
         public ValidationFailed(IReadOnlyList<TError> errors)
             : base(ValidationMessage)
         {
