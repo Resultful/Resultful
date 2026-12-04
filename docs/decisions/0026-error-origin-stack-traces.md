@@ -62,7 +62,12 @@ record a stack on. That's left to users.
 Measured with a `Stopwatch` loop on `net10.0` in a cloud container. These are indicative numbers, not
 BenchmarkDotNet:
 
-COST_TABLE
+| Creating one error | Time | Allocated |
+|---|---|---|
+| Capture off | 27 ns | 56 B (the record itself) |
+| Capture on, shallow stack | 6.5 µs | 3.9 KB |
+| Capture on, 30 frames deeper | 21.9 µs | 30.7 KB |
+| Capture on, then `Origin().ToString()` | 7.0 µs | |
 
 Capturing costs what an exception's stack costs, so it's for development and diagnosis, not on by default in
 production. Off, the cost is one read of a static field per error.
