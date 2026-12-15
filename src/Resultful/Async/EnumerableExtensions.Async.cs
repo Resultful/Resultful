@@ -13,7 +13,13 @@ namespace Resultful
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="values">The items.</param>
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
-        /// <remarks>Throws <see cref="System.ArgumentException"/> if there are no items.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentException"/> if there are no items.
+        /// <code>
+        /// [5, 2, 3] ── ReduceAsync(async (a, b) =&gt; a + b) ──▶ 10
+        /// []        ── ReduceAsync(async (a, b) =&gt; a + b) ──▶ throws ArgumentException
+        /// </code>
+        /// </remarks>
         public static async Task<T> ReduceAsync<T>(this IEnumerable<T> values,
             Func<T, T, Task<T>> aggrFunc)
         {
@@ -28,6 +34,12 @@ namespace Resultful
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="values">The items.</param>
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
+        /// <remarks>
+        /// <code>
+        /// [5, 2, 3] ── TryReduceAsync(async (a, b) =&gt; a + b) ──▶ Some 10
+        /// []        ── TryReduceAsync(async (a, b) =&gt; a + b) ──▶ None
+        /// </code>
+        /// </remarks>
         public static async Task<Option<T>> TryReduceAsync<T>(this IEnumerable<T> values,
             Func<T, T, Task<T>> aggrFunc)
         {
@@ -42,7 +54,14 @@ namespace Resultful
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="values">The items.</param>
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
-        /// <remarks>Throws <see cref="System.ArgumentException"/> if there are no items.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentException"/> if there are no items.
+        /// <code>
+        /// [5, 2, 3] ── ReduceUntilAsync(cap at 9) ──▶ 7    stops when aggrFunc gives None
+        /// []        ── ReduceUntilAsync(cap at 9) ──▶ throws ArgumentException
+        /// (cap at 9 = async (a, b) =&gt; a + b &lt;= 9 ? Some (a + b) : None)
+        /// </code>
+        /// </remarks>
         public static async Task<T> ReduceUntilAsync<T>(this IEnumerable<T> values,
             Func<T, T, Task<Option<T>>> aggrFunc)
         {
@@ -57,6 +76,13 @@ namespace Resultful
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="values">The items.</param>
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
+        /// <remarks>
+        /// <code>
+        /// [5, 2, 3] ── TryReduceUntilAsync(cap at 9) ──▶ Some 7    stops when aggrFunc gives None
+        /// []        ── TryReduceUntilAsync(cap at 9) ──▶ None
+        /// (cap at 9 = async (a, b) =&gt; a + b &lt;= 9 ? Some (a + b) : None)
+        /// </code>
+        /// </remarks>
         public static async Task<Option<T>> TryReduceUntilAsync<T>(this IEnumerable<T> values,
             Func<T, T, Task<Option<T>>> aggrFunc)
         {
@@ -73,6 +99,12 @@ namespace Resultful
         /// <param name="values">The items.</param>
         /// <param name="seed">The starting value.</param>
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
+        /// <remarks>
+        /// <code>
+        /// seed 10, [5, 2, 3] ── FoldAsync(async (a, b) =&gt; a + b) ──▶ 20
+        /// seed 10, []        ── FoldAsync(async (a, b) =&gt; a + b) ──▶ 10
+        /// </code>
+        /// </remarks>
         public static async Task<TResult> FoldAsync<TResult, T>(this IEnumerable<T> values, TResult seed,
             Func<TResult, T, Task<TResult>> aggrFunc)
         {
@@ -89,6 +121,13 @@ namespace Resultful
         /// <param name="values">The items.</param>
         /// <param name="seed">The task that gives the starting value. It is awaited first.</param>
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
+        /// <remarks>
+        /// <code>
+        /// seed (task of 0), [5, 2, 3] ── FoldUntilAsync(cap at 9) ──▶ 7    stops when aggrFunc gives None (5 + 2 + 3 &gt; 9)
+        /// seed (task of 0), []        ── FoldUntilAsync(cap at 9) ──▶ 0
+        /// (cap at 9 = async (a, b) =&gt; a + b &lt;= 9 ? Some (a + b) : None)
+        /// </code>
+        /// </remarks>
         public static async Task<TResult> FoldUntilAsync<TResult, T>(this IEnumerable<T> values, Task<TResult> seed,
             Func<TResult, T, Task<Option<TResult>>> aggrFunc)
         {
@@ -103,6 +142,13 @@ namespace Resultful
         /// <param name="values">The items.</param>
         /// <param name="seed">The starting value.</param>
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
+        /// <remarks>
+        /// <code>
+        /// seed 0, [5, 2, 3] ── FoldUntilAsync(cap at 9) ──▶ 7    stops when aggrFunc gives None (5 + 2 + 3 &gt; 9)
+        /// seed 0, []        ── FoldUntilAsync(cap at 9) ──▶ 0
+        /// (cap at 9 = async (a, b) =&gt; a + b &lt;= 9 ? Some (a + b) : None)
+        /// </code>
+        /// </remarks>
         public static async Task<TResult> FoldUntilAsync<TResult, T>(this IEnumerable<T> values, TResult seed,
             Func<TResult, T, Task<Option<TResult>>> aggrFunc)
         {

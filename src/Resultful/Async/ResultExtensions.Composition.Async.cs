@@ -11,14 +11,26 @@ namespace Resultful
         //SequenceAsync: start a chain of async VoidResult steps
         /// <summary>Runs <paramref name="steps"/> in order, starting from a success, and stops at the first failure, which is returned unchanged. Later steps don't run.</summary>
         /// <param name="steps">The steps to run.</param>
-        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.
+        /// <code>
+        /// steps give Ok, Ok, Ok                  ── SequenceAsync(reserve, charge, ship) ──▶ Ok
+        /// steps give Ok, Fail ["declined"], (Ok) ── SequenceAsync(reserve, charge, ship) ──▶ Fail ["declined"]    (ship not called)
+        /// </code>
+        /// </remarks>
         public static Task<VoidResult> SequenceAsync(params Func<Task<VoidResult>>[] steps)
             => Ok().ThenAsync(steps);
 
         /// <summary>Runs <paramref name="steps"/> in order, starting from a success, and stops at the first failure, which is returned unchanged. Later steps don't run.</summary>
         /// <typeparam name="TError">The type of the error.</typeparam>
         /// <param name="steps">The steps to run.</param>
-        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.
+        /// <code>
+        /// steps give Ok, Ok, Ok                ── SequenceAsync(reserve, charge, ship) ──▶ Ok
+        /// steps give Ok, Fail "declined", (Ok) ── SequenceAsync(reserve, charge, ship) ──▶ Fail "declined"    (ship not called)
+        /// </code>
+        /// </remarks>
         public static Task<VoidResult<TError>> SequenceAsync<TError>(params Func<Task<VoidResult<TError>>>[] steps)
             => Ok<TError>().ThenAsync(steps);
 
@@ -26,7 +38,14 @@ namespace Resultful
         /// <summary>Runs <paramref name="steps"/> in order while the result is a success, and stops at the first failure, which is returned unchanged. Later steps don't run.</summary>
         /// <param name="value">The result.</param>
         /// <param name="steps">The steps to run.</param>
-        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.
+        /// <code>
+        /// Ok                ── ThenAsync(reserve, charge, ship) ──▶ Ok                   when every step gives Ok
+        /// Ok                ── ThenAsync(reserve, charge, ship) ──▶ Fail ["declined"]    charge failed (ship not called)
+        /// Fail ["sold out"] ── ThenAsync(reserve, charge, ship) ──▶ Fail ["sold out"]    (no step called)
+        /// </code>
+        /// </remarks>
         public static async Task<VoidResult> ThenAsync(this VoidResult value, params Func<Task<VoidResult>>[] steps)
         {
             foreach (var step in Steps(steps))
@@ -40,7 +59,14 @@ namespace Resultful
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="value">The result.</param>
         /// <param name="next">Gives the next result.</param>
-        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if <paramref name="next"/> is <c>null</c>, even on a failure.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="next"/> is <c>null</c>, even on a failure.
+        /// <code>
+        /// Ok                ── ThenAsync(async () =&gt; Ok 3)              ──▶ Ok 3
+        /// Ok                ── ThenAsync(async () =&gt; Fail ["declined"]) ──▶ Fail ["declined"]
+        /// Fail ["sold out"] ── ThenAsync(async () =&gt; Ok 3)              ──▶ Fail ["sold out"]    (next not called)
+        /// </code>
+        /// </remarks>
         public static Task<Result<T>> ThenAsync<T>(this VoidResult value, Func<Task<Result<T>>> next)
         {
             next.ThrowIfDefault(nameof(next));
@@ -52,7 +78,14 @@ namespace Resultful
         /// <typeparam name="TError">The type of the error.</typeparam>
         /// <param name="value">The result.</param>
         /// <param name="steps">The steps to run.</param>
-        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.
+        /// <code>
+        /// Ok              ── ThenAsync(reserve, charge, ship) ──▶ Ok                 when every step gives Ok
+        /// Ok              ── ThenAsync(reserve, charge, ship) ──▶ Fail "declined"    charge failed (ship not called)
+        /// Fail "sold out" ── ThenAsync(reserve, charge, ship) ──▶ Fail "sold out"    (no step called)
+        /// </code>
+        /// </remarks>
         public static async Task<VoidResult<TError>> ThenAsync<TError>(this VoidResult<TError> value, params Func<Task<VoidResult<TError>>>[] steps)
         {
             foreach (var step in Steps(steps))
@@ -67,7 +100,14 @@ namespace Resultful
         /// <typeparam name="TError">The type of the error.</typeparam>
         /// <param name="value">The result.</param>
         /// <param name="next">Gives the next result.</param>
-        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if <paramref name="next"/> is <c>null</c>, even on a failure.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="next"/> is <c>null</c>, even on a failure.
+        /// <code>
+        /// Ok              ── ThenAsync(async () =&gt; Ok 3)            ──▶ Ok 3
+        /// Ok              ── ThenAsync(async () =&gt; Fail "declined") ──▶ Fail "declined"
+        /// Fail "sold out" ── ThenAsync(async () =&gt; Ok 3)            ──▶ Fail "sold out"    (next not called)
+        /// </code>
+        /// </remarks>
         public static Task<Result<T, TError>> ThenAsync<T, TError>(this VoidResult<TError> value, Func<Task<Result<T, TError>>> next)
         {
             next.ThrowIfDefault(nameof(next));
@@ -79,7 +119,14 @@ namespace Resultful
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="value">The result.</param>
         /// <param name="steps">The steps to run.</param>
-        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.
+        /// <code>
+        /// Ok 2              ── ThenAsync(async x =&gt; Ok (x * 10), async x =&gt; Ok (x + 1))       ──▶ Ok 21
+        /// Ok 2              ── ThenAsync(async x =&gt; Fail ["declined"], async x =&gt; Ok (x + 1)) ──▶ Fail ["declined"]    (second step not called)
+        /// Fail ["sold out"] ── ThenAsync(async x =&gt; Ok (x * 10), async x =&gt; Ok (x + 1))       ──▶ Fail ["sold out"]    (no step called)
+        /// </code>
+        /// </remarks>
         public static async Task<Result<T>> ThenAsync<T>(this Result<T> value, params Func<T, Task<Result<T>>>[] steps)
         {
             foreach (var step in Steps(steps))
@@ -95,7 +142,14 @@ namespace Resultful
         /// <typeparam name="TError">The type of the error.</typeparam>
         /// <param name="value">The result.</param>
         /// <param name="steps">The steps to run.</param>
-        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.
+        /// <code>
+        /// Ok 2            ── ThenAsync(async x =&gt; Ok (x * 10), async x =&gt; Ok (x + 1))     ──▶ Ok 21
+        /// Ok 2            ── ThenAsync(async x =&gt; Fail "declined", async x =&gt; Ok (x + 1)) ──▶ Fail "declined"    (second step not called)
+        /// Fail "sold out" ── ThenAsync(async x =&gt; Ok (x * 10), async x =&gt; Ok (x + 1))     ──▶ Fail "sold out"    (no step called)
+        /// </code>
+        /// </remarks>
         public static async Task<Result<T, TError>> ThenAsync<T, TError>(this Result<T, TError> value, params Func<T, Task<Result<T, TError>>>[] steps)
         {
             foreach (var step in Steps(steps))
@@ -110,7 +164,14 @@ namespace Resultful
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="value">The result.</param>
         /// <param name="checks">The checks to run on the value.</param>
-        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if <paramref name="checks"/> or any check is <c>null</c>, before any check runs.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="checks"/> or any check is <c>null</c>, before any check runs.
+        /// <code>
+        /// Ok 3              ── CheckAsync(inStock, underLimit) ──▶ Ok 3                 both checks gave Ok; value kept
+        /// Ok 3              ── CheckAsync(inStock, underLimit) ──▶ Fail ["sold out"]    inStock failed (underLimit not called)
+        /// Fail ["declined"] ── CheckAsync(inStock, underLimit) ──▶ Fail ["declined"]    (no check called)
+        /// </code>
+        /// </remarks>
         public static async Task<Result<T>> CheckAsync<T>(this Result<T> value, params Func<T, Task<VoidResult>>[] checks)
         {
             foreach (var check in Steps(checks, nameof(checks)))
@@ -126,7 +187,14 @@ namespace Resultful
         /// <typeparam name="TError">The type of the error.</typeparam>
         /// <param name="value">The result.</param>
         /// <param name="checks">The checks to run on the value.</param>
-        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if <paramref name="checks"/> or any check is <c>null</c>, before any check runs.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="checks"/> or any check is <c>null</c>, before any check runs.
+        /// <code>
+        /// Ok 3            ── CheckAsync(inStock, underLimit) ──▶ Ok 3               both checks gave Ok; value kept
+        /// Ok 3            ── CheckAsync(inStock, underLimit) ──▶ Fail "sold out"    inStock failed (underLimit not called)
+        /// Fail "declined" ── CheckAsync(inStock, underLimit) ──▶ Fail "declined"    (no check called)
+        /// </code>
+        /// </remarks>
         public static async Task<Result<T, TError>> CheckAsync<T, TError>(this Result<T, TError> value, params Func<T, Task<VoidResult<TError>>>[] checks)
         {
             foreach (var check in Steps(checks, nameof(checks)))
@@ -140,7 +208,14 @@ namespace Resultful
         /// <summary>Awaits <paramref name="value"/>, then: runs <paramref name="steps"/> in order while the result is a success, and stops at the first failure, which is returned unchanged. Later steps don't run.</summary>
         /// <param name="value">The task that produces the result.</param>
         /// <param name="steps">The steps to run.</param>
-        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.
+        /// <code>
+        /// Ok                ── Then(reserve, charge, ship) ──▶ Ok                   when every step gives Ok
+        /// Ok                ── Then(reserve, charge, ship) ──▶ Fail ["declined"]    charge failed (ship not called)
+        /// Fail ["sold out"] ── Then(reserve, charge, ship) ──▶ Fail ["sold out"]    (no step called)
+        /// </code>
+        /// </remarks>
         public static async Task<VoidResult> Then(this Task<VoidResult> value, params Func<VoidResult>[] steps)
             => (await value.ThrowIfDefault(nameof(value)).ConfigureAwait(false)).Then(steps);
 
@@ -148,14 +223,28 @@ namespace Resultful
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="value">The task that produces the result.</param>
         /// <param name="next">Gives the next result.</param>
-        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if <paramref name="next"/> is <c>null</c>, even on a failure.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="next"/> is <c>null</c>, even on a failure.
+        /// <code>
+        /// Ok                ── Then(() =&gt; Ok 3)              ──▶ Ok 3
+        /// Ok                ── Then(() =&gt; Fail ["declined"]) ──▶ Fail ["declined"]
+        /// Fail ["sold out"] ── Then(() =&gt; Ok 3)              ──▶ Fail ["sold out"]    (next not called)
+        /// </code>
+        /// </remarks>
         public static async Task<Result<T>> Then<T>(this Task<VoidResult> value, Func<Result<T>> next)
             => (await value.ThrowIfDefault(nameof(value)).ConfigureAwait(false)).Then(next);
 
         /// <summary>Awaits <paramref name="value"/>, then: runs <paramref name="steps"/> in order while the result is a success, and stops at the first failure, which is returned unchanged. Later steps don't run.</summary>
         /// <param name="value">The task that produces the result.</param>
         /// <param name="steps">The steps to run.</param>
-        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.
+        /// <code>
+        /// Ok                ── ThenAsync(reserve, charge, ship) ──▶ Ok                   when every step gives Ok
+        /// Ok                ── ThenAsync(reserve, charge, ship) ──▶ Fail ["declined"]    charge failed (ship not called)
+        /// Fail ["sold out"] ── ThenAsync(reserve, charge, ship) ──▶ Fail ["sold out"]    (no step called)
+        /// </code>
+        /// </remarks>
         public static async Task<VoidResult> ThenAsync(this Task<VoidResult> value, params Func<Task<VoidResult>>[] steps)
             => await (await value.ThrowIfDefault(nameof(value)).ConfigureAwait(false)).ThenAsync(steps).ConfigureAwait(false);
 
@@ -163,7 +252,14 @@ namespace Resultful
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="value">The task that produces the result.</param>
         /// <param name="next">Gives the next result.</param>
-        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if <paramref name="next"/> is <c>null</c>, even on a failure.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="next"/> is <c>null</c>, even on a failure.
+        /// <code>
+        /// Ok                ── ThenAsync(async () =&gt; Ok 3)              ──▶ Ok 3
+        /// Ok                ── ThenAsync(async () =&gt; Fail ["declined"]) ──▶ Fail ["declined"]
+        /// Fail ["sold out"] ── ThenAsync(async () =&gt; Ok 3)              ──▶ Fail ["sold out"]    (next not called)
+        /// </code>
+        /// </remarks>
         public static async Task<Result<T>> ThenAsync<T>(this Task<VoidResult> value, Func<Task<Result<T>>> next)
             => await (await value.ThrowIfDefault(nameof(value)).ConfigureAwait(false)).ThenAsync(next).ConfigureAwait(false);
 
@@ -172,7 +268,14 @@ namespace Resultful
         /// <typeparam name="TError">The type of the error.</typeparam>
         /// <param name="value">The task that produces the result.</param>
         /// <param name="steps">The steps to run.</param>
-        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.
+        /// <code>
+        /// Ok              ── Then(reserve, charge, ship) ──▶ Ok                 when every step gives Ok
+        /// Ok              ── Then(reserve, charge, ship) ──▶ Fail "declined"    charge failed (ship not called)
+        /// Fail "sold out" ── Then(reserve, charge, ship) ──▶ Fail "sold out"    (no step called)
+        /// </code>
+        /// </remarks>
         public static async Task<VoidResult<TError>> Then<TError>(this Task<VoidResult<TError>> value, params Func<VoidResult<TError>>[] steps)
             => (await value.ThrowIfDefault(nameof(value)).ConfigureAwait(false)).Then(steps);
 
@@ -181,7 +284,14 @@ namespace Resultful
         /// <typeparam name="TError">The type of the error.</typeparam>
         /// <param name="value">The task that produces the result.</param>
         /// <param name="next">Gives the next result.</param>
-        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if <paramref name="next"/> is <c>null</c>, even on a failure.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="next"/> is <c>null</c>, even on a failure.
+        /// <code>
+        /// Ok              ── Then(() =&gt; Ok 3)            ──▶ Ok 3
+        /// Ok              ── Then(() =&gt; Fail "declined") ──▶ Fail "declined"
+        /// Fail "sold out" ── Then(() =&gt; Ok 3)            ──▶ Fail "sold out"    (next not called)
+        /// </code>
+        /// </remarks>
         public static async Task<Result<T, TError>> Then<T, TError>(this Task<VoidResult<TError>> value, Func<Result<T, TError>> next)
             => (await value.ThrowIfDefault(nameof(value)).ConfigureAwait(false)).Then(next);
 
@@ -189,7 +299,14 @@ namespace Resultful
         /// <typeparam name="TError">The type of the error.</typeparam>
         /// <param name="value">The task that produces the result.</param>
         /// <param name="steps">The steps to run.</param>
-        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.
+        /// <code>
+        /// Ok              ── ThenAsync(reserve, charge, ship) ──▶ Ok                 when every step gives Ok
+        /// Ok              ── ThenAsync(reserve, charge, ship) ──▶ Fail "declined"    charge failed (ship not called)
+        /// Fail "sold out" ── ThenAsync(reserve, charge, ship) ──▶ Fail "sold out"    (no step called)
+        /// </code>
+        /// </remarks>
         public static async Task<VoidResult<TError>> ThenAsync<TError>(this Task<VoidResult<TError>> value, params Func<Task<VoidResult<TError>>>[] steps)
             => await (await value.ThrowIfDefault(nameof(value)).ConfigureAwait(false)).ThenAsync(steps).ConfigureAwait(false);
 
@@ -198,7 +315,14 @@ namespace Resultful
         /// <typeparam name="TError">The type of the error.</typeparam>
         /// <param name="value">The task that produces the result.</param>
         /// <param name="next">Gives the next result.</param>
-        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if <paramref name="next"/> is <c>null</c>, even on a failure.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="next"/> is <c>null</c>, even on a failure.
+        /// <code>
+        /// Ok              ── ThenAsync(async () =&gt; Ok 3)            ──▶ Ok 3
+        /// Ok              ── ThenAsync(async () =&gt; Fail "declined") ──▶ Fail "declined"
+        /// Fail "sold out" ── ThenAsync(async () =&gt; Ok 3)            ──▶ Fail "sold out"    (next not called)
+        /// </code>
+        /// </remarks>
         public static async Task<Result<T, TError>> ThenAsync<T, TError>(this Task<VoidResult<TError>> value, Func<Task<Result<T, TError>>> next)
             => await (await value.ThrowIfDefault(nameof(value)).ConfigureAwait(false)).ThenAsync(next).ConfigureAwait(false);
 
@@ -207,7 +331,14 @@ namespace Resultful
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="value">The task that produces the result.</param>
         /// <param name="steps">The steps to run.</param>
-        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.
+        /// <code>
+        /// Ok 2              ── Then(x =&gt; Ok (x * 10), x =&gt; Ok (x + 1))       ──▶ Ok 21
+        /// Ok 2              ── Then(x =&gt; Fail ["declined"], x =&gt; Ok (x + 1)) ──▶ Fail ["declined"]    (second step not called)
+        /// Fail ["sold out"] ── Then(x =&gt; Ok (x * 10), x =&gt; Ok (x + 1))       ──▶ Fail ["sold out"]    (no step called)
+        /// </code>
+        /// </remarks>
         public static async Task<Result<T>> Then<T>(this Task<Result<T>> value, params Func<T, Result<T>>[] steps)
             => (await value.ThrowIfDefault(nameof(value)).ConfigureAwait(false)).Then(steps);
 
@@ -215,7 +346,14 @@ namespace Resultful
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="value">The task that produces the result.</param>
         /// <param name="steps">The steps to run.</param>
-        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.
+        /// <code>
+        /// Ok 2              ── ThenAsync(async x =&gt; Ok (x * 10), async x =&gt; Ok (x + 1))       ──▶ Ok 21
+        /// Ok 2              ── ThenAsync(async x =&gt; Fail ["declined"], async x =&gt; Ok (x + 1)) ──▶ Fail ["declined"]    (second step not called)
+        /// Fail ["sold out"] ── ThenAsync(async x =&gt; Ok (x * 10), async x =&gt; Ok (x + 1))       ──▶ Fail ["sold out"]    (no step called)
+        /// </code>
+        /// </remarks>
         public static async Task<Result<T>> ThenAsync<T>(this Task<Result<T>> value, params Func<T, Task<Result<T>>>[] steps)
             => await (await value.ThrowIfDefault(nameof(value)).ConfigureAwait(false)).ThenAsync(steps).ConfigureAwait(false);
 
@@ -223,7 +361,14 @@ namespace Resultful
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="value">The task that produces the result.</param>
         /// <param name="checks">The checks to run on the value.</param>
-        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if <paramref name="checks"/> or any check is <c>null</c>, before any check runs.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="checks"/> or any check is <c>null</c>, before any check runs.
+        /// <code>
+        /// Ok 3              ── Check(inStock, underLimit) ──▶ Ok 3                 both checks gave Ok; value kept
+        /// Ok 3              ── Check(inStock, underLimit) ──▶ Fail ["sold out"]    inStock failed (underLimit not called)
+        /// Fail ["declined"] ── Check(inStock, underLimit) ──▶ Fail ["declined"]    (no check called)
+        /// </code>
+        /// </remarks>
         public static async Task<Result<T>> Check<T>(this Task<Result<T>> value, params Func<T, VoidResult>[] checks)
             => (await value.ThrowIfDefault(nameof(value)).ConfigureAwait(false)).Check(checks);
 
@@ -231,7 +376,14 @@ namespace Resultful
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="value">The task that produces the result.</param>
         /// <param name="checks">The checks to run on the value.</param>
-        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if <paramref name="checks"/> or any check is <c>null</c>, before any check runs.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="checks"/> or any check is <c>null</c>, before any check runs.
+        /// <code>
+        /// Ok 3              ── CheckAsync(inStock, underLimit) ──▶ Ok 3                 both checks gave Ok; value kept
+        /// Ok 3              ── CheckAsync(inStock, underLimit) ──▶ Fail ["sold out"]    inStock failed (underLimit not called)
+        /// Fail ["declined"] ── CheckAsync(inStock, underLimit) ──▶ Fail ["declined"]    (no check called)
+        /// </code>
+        /// </remarks>
         public static async Task<Result<T>> CheckAsync<T>(this Task<Result<T>> value, params Func<T, Task<VoidResult>>[] checks)
             => await (await value.ThrowIfDefault(nameof(value)).ConfigureAwait(false)).CheckAsync(checks).ConfigureAwait(false);
 
@@ -241,7 +393,14 @@ namespace Resultful
         /// <typeparam name="TError">The type of the error.</typeparam>
         /// <param name="value">The task that produces the result.</param>
         /// <param name="steps">The steps to run.</param>
-        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.
+        /// <code>
+        /// Ok 2            ── Then(x =&gt; Ok (x * 10), x =&gt; Ok (x + 1))     ──▶ Ok 21
+        /// Ok 2            ── Then(x =&gt; Fail "declined", x =&gt; Ok (x + 1)) ──▶ Fail "declined"    (second step not called)
+        /// Fail "sold out" ── Then(x =&gt; Ok (x * 10), x =&gt; Ok (x + 1))     ──▶ Fail "sold out"    (no step called)
+        /// </code>
+        /// </remarks>
         public static async Task<Result<T, TError>> Then<T, TError>(this Task<Result<T, TError>> value, params Func<T, Result<T, TError>>[] steps)
             => (await value.ThrowIfDefault(nameof(value)).ConfigureAwait(false)).Then(steps);
 
@@ -250,7 +409,14 @@ namespace Resultful
         /// <typeparam name="TError">The type of the error.</typeparam>
         /// <param name="value">The task that produces the result.</param>
         /// <param name="steps">The steps to run.</param>
-        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.
+        /// <code>
+        /// Ok 2            ── ThenAsync(async x =&gt; Ok (x * 10), async x =&gt; Ok (x + 1))     ──▶ Ok 21
+        /// Ok 2            ── ThenAsync(async x =&gt; Fail "declined", async x =&gt; Ok (x + 1)) ──▶ Fail "declined"    (second step not called)
+        /// Fail "sold out" ── ThenAsync(async x =&gt; Ok (x * 10), async x =&gt; Ok (x + 1))     ──▶ Fail "sold out"    (no step called)
+        /// </code>
+        /// </remarks>
         public static async Task<Result<T, TError>> ThenAsync<T, TError>(this Task<Result<T, TError>> value, params Func<T, Task<Result<T, TError>>>[] steps)
             => await (await value.ThrowIfDefault(nameof(value)).ConfigureAwait(false)).ThenAsync(steps).ConfigureAwait(false);
 
@@ -259,7 +425,14 @@ namespace Resultful
         /// <typeparam name="TError">The type of the error.</typeparam>
         /// <param name="value">The task that produces the result.</param>
         /// <param name="checks">The checks to run on the value.</param>
-        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if <paramref name="checks"/> or any check is <c>null</c>, before any check runs.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="checks"/> or any check is <c>null</c>, before any check runs.
+        /// <code>
+        /// Ok 3            ── Check(inStock, underLimit) ──▶ Ok 3               both checks gave Ok; value kept
+        /// Ok 3            ── Check(inStock, underLimit) ──▶ Fail "sold out"    inStock failed (underLimit not called)
+        /// Fail "declined" ── Check(inStock, underLimit) ──▶ Fail "declined"    (no check called)
+        /// </code>
+        /// </remarks>
         public static async Task<Result<T, TError>> Check<T, TError>(this Task<Result<T, TError>> value, params Func<T, VoidResult<TError>>[] checks)
             => (await value.ThrowIfDefault(nameof(value)).ConfigureAwait(false)).Check(checks);
 
@@ -268,7 +441,14 @@ namespace Resultful
         /// <typeparam name="TError">The type of the error.</typeparam>
         /// <param name="value">The task that produces the result.</param>
         /// <param name="checks">The checks to run on the value.</param>
-        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if <paramref name="checks"/> or any check is <c>null</c>, before any check runs.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="checks"/> or any check is <c>null</c>, before any check runs.
+        /// <code>
+        /// Ok 3            ── CheckAsync(inStock, underLimit) ──▶ Ok 3               both checks gave Ok; value kept
+        /// Ok 3            ── CheckAsync(inStock, underLimit) ──▶ Fail "sold out"    inStock failed (underLimit not called)
+        /// Fail "declined" ── CheckAsync(inStock, underLimit) ──▶ Fail "declined"    (no check called)
+        /// </code>
+        /// </remarks>
         public static async Task<Result<T, TError>> CheckAsync<T, TError>(this Task<Result<T, TError>> value, params Func<T, Task<VoidResult<TError>>>[] checks)
             => await (await value.ThrowIfDefault(nameof(value)).ConfigureAwait(false)).CheckAsync(checks).ConfigureAwait(false);
     }
