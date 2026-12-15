@@ -987,10 +987,10 @@ namespace Resultful
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
         /// <remarks>
         /// <code>
-        /// seed 0, [Ok 1, Ok 2, Ok 3]                                 ── FoldAsync(async (a, b) =&gt; a + b) ──▶ Ok 6
-        /// seed 0, [Ok 1, Fail ["sold out"], Ok 3, Fail ["declined"]] ── FoldAsync(async (a, b) =&gt; a + b) ──▶ Fail ["sold out", "declined"]    every failure kept
-        /// seed 0, []                                                 ── FoldAsync(async (a, b) =&gt; a + b) ──▶ Ok 0
-        /// seed Fail ["no address"], [Ok 1, Fail ["sold out"]]        ── FoldAsync(async (a, b) =&gt; a + b) ──▶ Fail ["no address", "sold out"]
+        /// seed Ok 0, [Ok 1, Ok 2, Ok 3]                                 ── FoldAsync(async (a, b) =&gt; a + b) ──▶ Ok 6
+        /// seed Ok 0, [Ok 1, Fail ["sold out"], Ok 3, Fail ["declined"]] ── FoldAsync(async (a, b) =&gt; a + b) ──▶ Fail ["sold out", "declined"]    every failure kept
+        /// seed Ok 0, []                                                 ── FoldAsync(async (a, b) =&gt; a + b) ──▶ Ok 0
+        /// seed Fail ["no address"], [Ok 1, Fail ["sold out"]]           ── FoldAsync(async (a, b) =&gt; a + b) ──▶ Fail ["no address", "sold out"]
         /// </code>
         /// </remarks>
         public static async Task<Result<TResult>> FoldAsync<TResult, T>(this IEnumerable<Result<T>> values,
@@ -1042,10 +1042,10 @@ namespace Resultful
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
         /// <remarks>
         /// <code>
-        /// seed 0, [Ok 1, Ok 2, Ok 3]                                 ── FoldUntilAsync(async (a, b) =&gt; a + b) ──▶ Ok 6
-        /// seed 0, [Ok 1, Fail ["sold out"], Ok 3, Fail ["declined"]] ── FoldUntilAsync(async (a, b) =&gt; a + b) ──▶ Fail ["sold out"]    stops at the first failure
-        /// seed 0, []                                                 ── FoldUntilAsync(async (a, b) =&gt; a + b) ──▶ Ok 0
-        /// seed Fail ["no address"], [Ok 1, Ok 2]                     ── FoldUntilAsync(async (a, b) =&gt; a + b) ──▶ Fail ["no address"]
+        /// seed Ok 0, [Ok 1, Ok 2, Ok 3]                                 ── FoldUntilAsync(async (a, b) =&gt; a + b) ──▶ Ok 6
+        /// seed Ok 0, [Ok 1, Fail ["sold out"], Ok 3, Fail ["declined"]] ── FoldUntilAsync(async (a, b) =&gt; a + b) ──▶ Fail ["sold out"]    stops at the first failure
+        /// seed Ok 0, []                                                 ── FoldUntilAsync(async (a, b) =&gt; a + b) ──▶ Ok 0
+        /// seed Fail ["no address"], [Ok 1, Ok 2]                        ── FoldUntilAsync(async (a, b) =&gt; a + b) ──▶ Fail ["no address"]
         /// </code>
         /// </remarks>
         public static async Task<Result<TResult>> FoldUntilAsync<TResult, T>(this IEnumerable<Result<T>> values,
@@ -1183,10 +1183,10 @@ namespace Resultful
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
         /// <remarks>
         /// <code>
-        /// seed 0, [Ok 1, Ok 2, Ok 3]                             ── FoldAsync(merge, async (a, b) =&gt; a + b) ──▶ Ok 6
-        /// seed 0, [Ok 1, Fail "sold out", Ok 3, Fail "declined"] ── FoldAsync(merge, async (a, b) =&gt; a + b) ──▶ Fail merge("sold out", "declined")    every failure kept
-        /// seed 0, []                                             ── FoldAsync(merge, async (a, b) =&gt; a + b) ──▶ Ok 0
-        /// seed Fail "no address", [Ok 1, Fail "sold out"]        ── FoldAsync(merge, async (a, b) =&gt; a + b) ──▶ Fail merge("no address", "sold out")
+        /// seed Ok 0, [Ok 1, Ok 2, Ok 3]                             ── FoldAsync(merge, async (a, b) =&gt; a + b) ──▶ Ok 6
+        /// seed Ok 0, [Ok 1, Fail "sold out", Ok 3, Fail "declined"] ── FoldAsync(merge, async (a, b) =&gt; a + b) ──▶ Fail merge("sold out", "declined")    every failure kept
+        /// seed Ok 0, []                                             ── FoldAsync(merge, async (a, b) =&gt; a + b) ──▶ Ok 0
+        /// seed Fail "no address", [Ok 1, Fail "sold out"]           ── FoldAsync(merge, async (a, b) =&gt; a + b) ──▶ Fail merge("no address", "sold out")
         /// </code>
         /// </remarks>
         public static async Task<Result<TResult, TError>> FoldAsync<TResult, T, TError>(
@@ -1247,10 +1247,10 @@ namespace Resultful
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
         /// <remarks>
         /// <code>
-        /// seed 0, [Ok 1, Ok 2, Ok 3]             ── FoldAsync(async (a, b) =&gt; a + b) ──▶ Ok 6
-        /// seed 0, [Ok 1, Fail e1, Ok 3, Fail e2] ── FoldAsync(async (a, b) =&gt; a + b) ──▶ Fail e1.Plus(e2)    every failure kept
-        /// seed 0, []                             ── FoldAsync(async (a, b) =&gt; a + b) ──▶ Ok 0
-        /// seed Fail e0, [Ok 1, Fail e1]          ── FoldAsync(async (a, b) =&gt; a + b) ──▶ Fail e0.Plus(e1)
+        /// seed Ok 0, [Ok 1, Ok 2, Ok 3]             ── FoldAsync(async (a, b) =&gt; a + b) ──▶ Ok 6
+        /// seed Ok 0, [Ok 1, Fail e1, Ok 3, Fail e2] ── FoldAsync(async (a, b) =&gt; a + b) ──▶ Fail e1.Plus(e2)    every failure kept
+        /// seed Ok 0, []                             ── FoldAsync(async (a, b) =&gt; a + b) ──▶ Ok 0
+        /// seed Fail e0, [Ok 1, Fail e1]             ── FoldAsync(async (a, b) =&gt; a + b) ──▶ Fail e0.Plus(e1)
         /// </code>
         /// </remarks>
         public static Task<Result<TResult, TError>> FoldAsync<TResult, T, TError>(
@@ -1309,10 +1309,10 @@ namespace Resultful
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
         /// <remarks>
         /// <code>
-        /// seed 0, [Ok 1, Ok 2, Ok 3]                             ── FoldUntilAsync(async (a, b) =&gt; a + b) ──▶ Ok 6
-        /// seed 0, [Ok 1, Fail "sold out", Ok 3, Fail "declined"] ── FoldUntilAsync(async (a, b) =&gt; a + b) ──▶ Fail "sold out"    stops at the first failure
-        /// seed 0, []                                             ── FoldUntilAsync(async (a, b) =&gt; a + b) ──▶ Ok 0
-        /// seed Fail "no address", [Ok 1, Ok 2]                   ── FoldUntilAsync(async (a, b) =&gt; a + b) ──▶ Fail "no address"
+        /// seed Ok 0, [Ok 1, Ok 2, Ok 3]                             ── FoldUntilAsync(async (a, b) =&gt; a + b) ──▶ Ok 6
+        /// seed Ok 0, [Ok 1, Fail "sold out", Ok 3, Fail "declined"] ── FoldUntilAsync(async (a, b) =&gt; a + b) ──▶ Fail "sold out"    stops at the first failure
+        /// seed Ok 0, []                                             ── FoldUntilAsync(async (a, b) =&gt; a + b) ──▶ Ok 0
+        /// seed Fail "no address", [Ok 1, Ok 2]                      ── FoldUntilAsync(async (a, b) =&gt; a + b) ──▶ Fail "no address"
         /// </code>
         /// </remarks>
         public static Task<Result<TResult, TError>> FoldUntilAsync<TResult, T, TError>(this IEnumerable<Result<T, TError>> values,

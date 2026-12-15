@@ -110,8 +110,8 @@ namespace Resultful
         /// <param name="errorFunc">Called with the errors on failure.</param>
         /// <remarks>
         /// <code>
-        /// Ok 1              ── SwitchAsync(successfulFunc, errorFunc) ──▶ successfulFunc(1)'s task
-        /// Fail ["sold out"] ── SwitchAsync(successfulFunc, errorFunc) ──▶ errorFunc(["sold out"])'s task
+        /// Ok 1              ── SwitchAsync(successfulFunc, errorFunc) ──▶ await successfulFunc(1)
+        /// Fail ["sold out"] ── SwitchAsync(successfulFunc, errorFunc) ──▶ await errorFunc(["sold out"])
         /// </code>
         /// </remarks>
         public Task SwitchAsync(Func<T, Task> successfulFunc, Func<IEnumerable<string>, Task> errorFunc)

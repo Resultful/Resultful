@@ -27,7 +27,7 @@ namespace Resultful
         /// <param name="value">The value.</param>
         /// <remarks>
         /// <code>
-        /// 1 ── IdAsync() ──▶ completed task of 1
+        /// 1 ── IdAsync() ──▶ task of 1
         /// </code>
         /// </remarks>
         public static Task<T> IdAsync<T>(this T value) => Task.FromResult(value);
@@ -391,10 +391,10 @@ namespace Resultful
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
         /// <remarks>
         /// <code>
-        /// seed 0, [Ok 1, Ok 2, Ok 3]                             ── Fold(merge, (a, b) =&gt; a + b) ──▶ Ok 6
-        /// seed 0, [Ok 1, Fail "sold out", Ok 3, Fail "declined"] ── Fold(merge, (a, b) =&gt; a + b) ──▶ Fail merge("sold out", "declined")    every failure kept
-        /// seed 0, []                                             ── Fold(merge, (a, b) =&gt; a + b) ──▶ Ok 0
-        /// seed Fail "no address", [Ok 1, Fail "sold out"]        ── Fold(merge, (a, b) =&gt; a + b) ──▶ Fail merge("no address", "sold out")
+        /// seed Ok 0, [Ok 1, Ok 2, Ok 3]                             ── Fold(merge, (a, b) =&gt; a + b) ──▶ Ok 6
+        /// seed Ok 0, [Ok 1, Fail "sold out", Ok 3, Fail "declined"] ── Fold(merge, (a, b) =&gt; a + b) ──▶ Fail merge("sold out", "declined")    every failure kept
+        /// seed Ok 0, []                                             ── Fold(merge, (a, b) =&gt; a + b) ──▶ Ok 0
+        /// seed Fail "no address", [Ok 1, Fail "sold out"]           ── Fold(merge, (a, b) =&gt; a + b) ──▶ Fail merge("no address", "sold out")
         /// </code>
         /// </remarks>
         public static Result<TResult, TError> Fold<TResult, T, TError>(this IEnumerable<Result<T, TError>> values,
@@ -434,10 +434,10 @@ namespace Resultful
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
         /// <remarks>
         /// <code>
-        /// seed 0,       [Ok 1, Ok 2, Ok 3]             ── Fold((a, b) =&gt; a + b) ──▶ Ok 6
-        /// seed 0,       [Ok 1, Fail e1, Ok 3, Fail e2] ── Fold((a, b) =&gt; a + b) ──▶ Fail e1.Plus(e2)    every failure kept
-        /// seed 0,       []                             ── Fold((a, b) =&gt; a + b) ──▶ Ok 0
-        /// seed Fail e0, [Ok 1, Fail e1]                ── Fold((a, b) =&gt; a + b) ──▶ Fail e0.Plus(e1)
+        /// seed Ok 0,       [Ok 1, Ok 2, Ok 3]             ── Fold((a, b) =&gt; a + b) ──▶ Ok 6
+        /// seed Ok 0,       [Ok 1, Fail e1, Ok 3, Fail e2] ── Fold((a, b) =&gt; a + b) ──▶ Fail e1.Plus(e2)    every failure kept
+        /// seed Ok 0,       []                             ── Fold((a, b) =&gt; a + b) ──▶ Ok 0
+        /// seed Fail e0, [Ok 1, Fail e1]                   ── Fold((a, b) =&gt; a + b) ──▶ Fail e0.Plus(e1)
         /// </code>
         /// </remarks>
         public static Result<TResult, TError> Fold<TResult, T, TError>(this IEnumerable<Result<T, TError>> values,
@@ -563,10 +563,10 @@ namespace Resultful
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
         /// <remarks>
         /// <code>
-        /// seed 0, [Ok 1, Ok 2, Ok 3]                             ── FoldUntil((a, b) =&gt; a + b) ──▶ Ok 6
-        /// seed 0, [Ok 1, Fail "sold out", Ok 3, Fail "declined"] ── FoldUntil((a, b) =&gt; a + b) ──▶ Fail "sold out"    stops at the first failure
-        /// seed 0, []                                             ── FoldUntil((a, b) =&gt; a + b) ──▶ Ok 0
-        /// seed Fail "no address", [Ok 1, Ok 2]                   ── FoldUntil((a, b) =&gt; a + b) ──▶ Fail "no address"
+        /// seed Ok 0, [Ok 1, Ok 2, Ok 3]                             ── FoldUntil((a, b) =&gt; a + b) ──▶ Ok 6
+        /// seed Ok 0, [Ok 1, Fail "sold out", Ok 3, Fail "declined"] ── FoldUntil((a, b) =&gt; a + b) ──▶ Fail "sold out"    stops at the first failure
+        /// seed Ok 0, []                                             ── FoldUntil((a, b) =&gt; a + b) ──▶ Ok 0
+        /// seed Fail "no address", [Ok 1, Ok 2]                      ── FoldUntil((a, b) =&gt; a + b) ──▶ Fail "no address"
         /// </code>
         /// </remarks>
         public static Result<TResult, TError> FoldUntil<TResult, T, TError>(this IEnumerable<Result<T, TError>> values,
@@ -641,10 +641,10 @@ namespace Resultful
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
         /// <remarks>
         /// <code>
-        /// seed 0, [Ok 1, Ok 2, Ok 3]                                 ── Fold((a, b) =&gt; a + b) ──▶ Ok 6
-        /// seed 0, [Ok 1, Fail ["sold out"], Ok 3, Fail ["declined"]] ── Fold((a, b) =&gt; a + b) ──▶ Fail ["sold out", "declined"]    every failure kept
-        /// seed 0, []                                                 ── Fold((a, b) =&gt; a + b) ──▶ Ok 0
-        /// seed Fail ["no address"], [Ok 1, Fail ["sold out"]]        ── Fold((a, b) =&gt; a + b) ──▶ Fail ["no address", "sold out"]
+        /// seed Ok 0, [Ok 1, Ok 2, Ok 3]                                 ── Fold((a, b) =&gt; a + b) ──▶ Ok 6
+        /// seed Ok 0, [Ok 1, Fail ["sold out"], Ok 3, Fail ["declined"]] ── Fold((a, b) =&gt; a + b) ──▶ Fail ["sold out", "declined"]    every failure kept
+        /// seed Ok 0, []                                                 ── Fold((a, b) =&gt; a + b) ──▶ Ok 0
+        /// seed Fail ["no address"], [Ok 1, Fail ["sold out"]]           ── Fold((a, b) =&gt; a + b) ──▶ Fail ["no address", "sold out"]
         /// </code>
         /// </remarks>
         public static Result<TResult> Fold<TResult, T>(this IEnumerable<Result<T>> values,
@@ -731,10 +731,10 @@ namespace Resultful
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
         /// <remarks>
         /// <code>
-        /// seed 0, [Ok 1, Ok 2, Ok 3]                                 ── FoldUntil((a, b) =&gt; a + b) ──▶ Ok 6
-        /// seed 0, [Ok 1, Fail ["sold out"], Ok 3, Fail ["declined"]] ── FoldUntil((a, b) =&gt; a + b) ──▶ Fail ["sold out"]    stops at the first failure
-        /// seed 0, []                                                 ── FoldUntil((a, b) =&gt; a + b) ──▶ Ok 0
-        /// seed Fail ["no address"], [Ok 1, Ok 2]                     ── FoldUntil((a, b) =&gt; a + b) ──▶ Fail ["no address"]
+        /// seed Ok 0, [Ok 1, Ok 2, Ok 3]                                 ── FoldUntil((a, b) =&gt; a + b) ──▶ Ok 6
+        /// seed Ok 0, [Ok 1, Fail ["sold out"], Ok 3, Fail ["declined"]] ── FoldUntil((a, b) =&gt; a + b) ──▶ Fail ["sold out"]    stops at the first failure
+        /// seed Ok 0, []                                                 ── FoldUntil((a, b) =&gt; a + b) ──▶ Ok 0
+        /// seed Fail ["no address"], [Ok 1, Ok 2]                        ── FoldUntil((a, b) =&gt; a + b) ──▶ Fail ["no address"]
         /// </code>
         /// </remarks>
         public static Result<TResult> FoldUntil<TResult, T>(this IEnumerable<Result<T>> values,

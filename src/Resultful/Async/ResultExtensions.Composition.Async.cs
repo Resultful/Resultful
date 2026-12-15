@@ -14,8 +14,11 @@ namespace Resultful
         /// <remarks>
         /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.
         /// <code>
-        /// steps give Ok, Ok, Ok                  ── SequenceAsync(reserve, charge, ship) ──▶ Ok
-        /// steps give Ok, Fail ["declined"], (Ok) ── SequenceAsync(reserve, charge, ship) ──▶ Fail ["declined"]    (ship not called)
+        /// SequenceAsync(reserve, charge, ship)  ──▶ Ok
+        /// SequenceAsync(reserve, decline, ship) ──▶ Fail ["declined"]    (ship not called)
+        /// (reserve = async () =&gt; Ok)
+        /// (charge = async () =&gt; Ok)
+        /// (ship = async () =&gt; Ok)
         /// </code>
         /// </remarks>
         public static Task<VoidResult> SequenceAsync(params Func<Task<VoidResult>>[] steps)
@@ -27,8 +30,11 @@ namespace Resultful
         /// <remarks>
         /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.
         /// <code>
-        /// steps give Ok, Ok, Ok                ── SequenceAsync(reserve, charge, ship) ──▶ Ok
-        /// steps give Ok, Fail "declined", (Ok) ── SequenceAsync(reserve, charge, ship) ──▶ Fail "declined"    (ship not called)
+        /// SequenceAsync(reserve, charge, ship)  ──▶ Ok
+        /// SequenceAsync(reserve, decline, ship) ──▶ Fail "declined"    (ship not called)
+        /// (reserve = async () =&gt; Ok)
+        /// (charge = async () =&gt; Ok)
+        /// (ship = async () =&gt; Ok)
         /// </code>
         /// </remarks>
         public static Task<VoidResult<TError>> SequenceAsync<TError>(params Func<Task<VoidResult<TError>>>[] steps)
@@ -41,9 +47,12 @@ namespace Resultful
         /// <remarks>
         /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.
         /// <code>
-        /// Ok                ── ThenAsync(reserve, charge, ship) ──▶ Ok                   when every step gives Ok
-        /// Ok                ── ThenAsync(reserve, charge, ship) ──▶ Fail ["declined"]    charge failed (ship not called)
-        /// Fail ["sold out"] ── ThenAsync(reserve, charge, ship) ──▶ Fail ["sold out"]    (no step called)
+        /// Ok                ── ThenAsync(reserve, charge, ship)  ──▶ Ok                   when every step gives Ok
+        /// Ok                ── ThenAsync(reserve, decline, ship) ──▶ Fail ["declined"]    (ship not called)
+        /// Fail ["sold out"] ── ThenAsync(reserve, charge, ship)  ──▶ Fail ["sold out"]    (steps not called)
+        /// (reserve = async () =&gt; Ok)
+        /// (charge = async () =&gt; Ok)
+        /// (ship = async () =&gt; Ok)
         /// </code>
         /// </remarks>
         public static async Task<VoidResult> ThenAsync(this VoidResult value, params Func<Task<VoidResult>>[] steps)
@@ -81,9 +90,12 @@ namespace Resultful
         /// <remarks>
         /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.
         /// <code>
-        /// Ok              ── ThenAsync(reserve, charge, ship) ──▶ Ok                 when every step gives Ok
-        /// Ok              ── ThenAsync(reserve, charge, ship) ──▶ Fail "declined"    charge failed (ship not called)
-        /// Fail "sold out" ── ThenAsync(reserve, charge, ship) ──▶ Fail "sold out"    (no step called)
+        /// Ok              ── ThenAsync(reserve, charge, ship)  ──▶ Ok                 when every step gives Ok
+        /// Ok              ── ThenAsync(reserve, decline, ship) ──▶ Fail "declined"    (ship not called)
+        /// Fail "sold out" ── ThenAsync(reserve, charge, ship)  ──▶ Fail "sold out"    (steps not called)
+        /// (reserve = async () =&gt; Ok)
+        /// (charge = async () =&gt; Ok)
+        /// (ship = async () =&gt; Ok)
         /// </code>
         /// </remarks>
         public static async Task<VoidResult<TError>> ThenAsync<TError>(this VoidResult<TError> value, params Func<Task<VoidResult<TError>>>[] steps)
@@ -124,7 +136,7 @@ namespace Resultful
         /// <code>
         /// Ok 2              ── ThenAsync(async x =&gt; Ok (x * 10), async x =&gt; Ok (x + 1))       ──▶ Ok 21
         /// Ok 2              ── ThenAsync(async x =&gt; Fail ["declined"], async x =&gt; Ok (x + 1)) ──▶ Fail ["declined"]    (second step not called)
-        /// Fail ["sold out"] ── ThenAsync(async x =&gt; Ok (x * 10), async x =&gt; Ok (x + 1))       ──▶ Fail ["sold out"]    (no step called)
+        /// Fail ["sold out"] ── ThenAsync(async x =&gt; Ok (x * 10), async x =&gt; Ok (x + 1))       ──▶ Fail ["sold out"]    (steps not called)
         /// </code>
         /// </remarks>
         public static async Task<Result<T>> ThenAsync<T>(this Result<T> value, params Func<T, Task<Result<T>>>[] steps)
@@ -147,7 +159,7 @@ namespace Resultful
         /// <code>
         /// Ok 2            ── ThenAsync(async x =&gt; Ok (x * 10), async x =&gt; Ok (x + 1))     ──▶ Ok 21
         /// Ok 2            ── ThenAsync(async x =&gt; Fail "declined", async x =&gt; Ok (x + 1)) ──▶ Fail "declined"    (second step not called)
-        /// Fail "sold out" ── ThenAsync(async x =&gt; Ok (x * 10), async x =&gt; Ok (x + 1))     ──▶ Fail "sold out"    (no step called)
+        /// Fail "sold out" ── ThenAsync(async x =&gt; Ok (x * 10), async x =&gt; Ok (x + 1))     ──▶ Fail "sold out"    (steps not called)
         /// </code>
         /// </remarks>
         public static async Task<Result<T, TError>> ThenAsync<T, TError>(this Result<T, TError> value, params Func<T, Task<Result<T, TError>>>[] steps)
@@ -168,8 +180,11 @@ namespace Resultful
         /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="checks"/> or any check is <c>null</c>, before any check runs.
         /// <code>
         /// Ok 3              ── CheckAsync(inStock, underLimit) ──▶ Ok 3                 both checks gave Ok; value kept
-        /// Ok 3              ── CheckAsync(inStock, underLimit) ──▶ Fail ["sold out"]    inStock failed (underLimit not called)
-        /// Fail ["declined"] ── CheckAsync(inStock, underLimit) ──▶ Fail ["declined"]    (no check called)
+        /// Ok 3              ── CheckAsync(soldOut, underLimit) ──▶ Fail ["sold out"]    (underLimit not called)
+        /// Fail ["declined"] ── CheckAsync(inStock, underLimit) ──▶ Fail ["declined"]    (checks not called)
+        /// (inStock = async quantity =&gt; Ok)
+        /// (underLimit = async quantity =&gt; Ok)
+        /// (soldOut = async quantity =&gt; Fail ["sold out"])
         /// </code>
         /// </remarks>
         public static async Task<Result<T>> CheckAsync<T>(this Result<T> value, params Func<T, Task<VoidResult>>[] checks)
@@ -191,8 +206,11 @@ namespace Resultful
         /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="checks"/> or any check is <c>null</c>, before any check runs.
         /// <code>
         /// Ok 3            ── CheckAsync(inStock, underLimit) ──▶ Ok 3               both checks gave Ok; value kept
-        /// Ok 3            ── CheckAsync(inStock, underLimit) ──▶ Fail "sold out"    inStock failed (underLimit not called)
-        /// Fail "declined" ── CheckAsync(inStock, underLimit) ──▶ Fail "declined"    (no check called)
+        /// Ok 3            ── CheckAsync(soldOut, underLimit) ──▶ Fail "sold out"    (underLimit not called)
+        /// Fail "declined" ── CheckAsync(inStock, underLimit) ──▶ Fail "declined"    (checks not called)
+        /// (inStock = async quantity =&gt; Ok)
+        /// (underLimit = async quantity =&gt; Ok)
+        /// (soldOut = async quantity =&gt; Fail "sold out")
         /// </code>
         /// </remarks>
         public static async Task<Result<T, TError>> CheckAsync<T, TError>(this Result<T, TError> value, params Func<T, Task<VoidResult<TError>>>[] checks)
@@ -211,9 +229,12 @@ namespace Resultful
         /// <remarks>
         /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.
         /// <code>
-        /// Ok                ── Then(reserve, charge, ship) ──▶ Ok                   when every step gives Ok
-        /// Ok                ── Then(reserve, charge, ship) ──▶ Fail ["declined"]    charge failed (ship not called)
-        /// Fail ["sold out"] ── Then(reserve, charge, ship) ──▶ Fail ["sold out"]    (no step called)
+        /// Ok                ── Then(reserve, charge, ship)  ──▶ Ok                   when every step gives Ok
+        /// Ok                ── Then(reserve, decline, ship) ──▶ Fail ["declined"]    (ship not called)
+        /// Fail ["sold out"] ── Then(reserve, charge, ship)  ──▶ Fail ["sold out"]    (steps not called)
+        /// (reserve = () =&gt; Ok)
+        /// (charge = () =&gt; Ok)
+        /// (ship = () =&gt; Ok)
         /// </code>
         /// </remarks>
         public static async Task<VoidResult> Then(this Task<VoidResult> value, params Func<VoidResult>[] steps)
@@ -240,9 +261,12 @@ namespace Resultful
         /// <remarks>
         /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.
         /// <code>
-        /// Ok                ── ThenAsync(reserve, charge, ship) ──▶ Ok                   when every step gives Ok
-        /// Ok                ── ThenAsync(reserve, charge, ship) ──▶ Fail ["declined"]    charge failed (ship not called)
-        /// Fail ["sold out"] ── ThenAsync(reserve, charge, ship) ──▶ Fail ["sold out"]    (no step called)
+        /// Ok                ── ThenAsync(reserve, charge, ship)  ──▶ Ok                   when every step gives Ok
+        /// Ok                ── ThenAsync(reserve, decline, ship) ──▶ Fail ["declined"]    (ship not called)
+        /// Fail ["sold out"] ── ThenAsync(reserve, charge, ship)  ──▶ Fail ["sold out"]    (steps not called)
+        /// (reserve = async () =&gt; Ok)
+        /// (charge = async () =&gt; Ok)
+        /// (ship = async () =&gt; Ok)
         /// </code>
         /// </remarks>
         public static async Task<VoidResult> ThenAsync(this Task<VoidResult> value, params Func<Task<VoidResult>>[] steps)
@@ -271,9 +295,12 @@ namespace Resultful
         /// <remarks>
         /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.
         /// <code>
-        /// Ok              ── Then(reserve, charge, ship) ──▶ Ok                 when every step gives Ok
-        /// Ok              ── Then(reserve, charge, ship) ──▶ Fail "declined"    charge failed (ship not called)
-        /// Fail "sold out" ── Then(reserve, charge, ship) ──▶ Fail "sold out"    (no step called)
+        /// Ok              ── Then(reserve, charge, ship)  ──▶ Ok                 when every step gives Ok
+        /// Ok              ── Then(reserve, decline, ship) ──▶ Fail "declined"    (ship not called)
+        /// Fail "sold out" ── Then(reserve, charge, ship)  ──▶ Fail "sold out"    (steps not called)
+        /// (reserve = () =&gt; Ok)
+        /// (charge = () =&gt; Ok)
+        /// (ship = () =&gt; Ok)
         /// </code>
         /// </remarks>
         public static async Task<VoidResult<TError>> Then<TError>(this Task<VoidResult<TError>> value, params Func<VoidResult<TError>>[] steps)
@@ -302,9 +329,12 @@ namespace Resultful
         /// <remarks>
         /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.
         /// <code>
-        /// Ok              ── ThenAsync(reserve, charge, ship) ──▶ Ok                 when every step gives Ok
-        /// Ok              ── ThenAsync(reserve, charge, ship) ──▶ Fail "declined"    charge failed (ship not called)
-        /// Fail "sold out" ── ThenAsync(reserve, charge, ship) ──▶ Fail "sold out"    (no step called)
+        /// Ok              ── ThenAsync(reserve, charge, ship)  ──▶ Ok                 when every step gives Ok
+        /// Ok              ── ThenAsync(reserve, decline, ship) ──▶ Fail "declined"    (ship not called)
+        /// Fail "sold out" ── ThenAsync(reserve, charge, ship)  ──▶ Fail "sold out"    (steps not called)
+        /// (reserve = async () =&gt; Ok)
+        /// (charge = async () =&gt; Ok)
+        /// (ship = async () =&gt; Ok)
         /// </code>
         /// </remarks>
         public static async Task<VoidResult<TError>> ThenAsync<TError>(this Task<VoidResult<TError>> value, params Func<Task<VoidResult<TError>>>[] steps)
@@ -336,7 +366,7 @@ namespace Resultful
         /// <code>
         /// Ok 2              ── Then(x =&gt; Ok (x * 10), x =&gt; Ok (x + 1))       ──▶ Ok 21
         /// Ok 2              ── Then(x =&gt; Fail ["declined"], x =&gt; Ok (x + 1)) ──▶ Fail ["declined"]    (second step not called)
-        /// Fail ["sold out"] ── Then(x =&gt; Ok (x * 10), x =&gt; Ok (x + 1))       ──▶ Fail ["sold out"]    (no step called)
+        /// Fail ["sold out"] ── Then(x =&gt; Ok (x * 10), x =&gt; Ok (x + 1))       ──▶ Fail ["sold out"]    (steps not called)
         /// </code>
         /// </remarks>
         public static async Task<Result<T>> Then<T>(this Task<Result<T>> value, params Func<T, Result<T>>[] steps)
@@ -351,7 +381,7 @@ namespace Resultful
         /// <code>
         /// Ok 2              ── ThenAsync(async x =&gt; Ok (x * 10), async x =&gt; Ok (x + 1))       ──▶ Ok 21
         /// Ok 2              ── ThenAsync(async x =&gt; Fail ["declined"], async x =&gt; Ok (x + 1)) ──▶ Fail ["declined"]    (second step not called)
-        /// Fail ["sold out"] ── ThenAsync(async x =&gt; Ok (x * 10), async x =&gt; Ok (x + 1))       ──▶ Fail ["sold out"]    (no step called)
+        /// Fail ["sold out"] ── ThenAsync(async x =&gt; Ok (x * 10), async x =&gt; Ok (x + 1))       ──▶ Fail ["sold out"]    (steps not called)
         /// </code>
         /// </remarks>
         public static async Task<Result<T>> ThenAsync<T>(this Task<Result<T>> value, params Func<T, Task<Result<T>>>[] steps)
@@ -365,8 +395,11 @@ namespace Resultful
         /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="checks"/> or any check is <c>null</c>, before any check runs.
         /// <code>
         /// Ok 3              ── Check(inStock, underLimit) ──▶ Ok 3                 both checks gave Ok; value kept
-        /// Ok 3              ── Check(inStock, underLimit) ──▶ Fail ["sold out"]    inStock failed (underLimit not called)
-        /// Fail ["declined"] ── Check(inStock, underLimit) ──▶ Fail ["declined"]    (no check called)
+        /// Ok 3              ── Check(soldOut, underLimit) ──▶ Fail ["sold out"]    (underLimit not called)
+        /// Fail ["declined"] ── Check(inStock, underLimit) ──▶ Fail ["declined"]    (checks not called)
+        /// (inStock = quantity =&gt; Ok)
+        /// (underLimit = quantity =&gt; Ok)
+        /// (soldOut = quantity =&gt; Fail ["sold out"])
         /// </code>
         /// </remarks>
         public static async Task<Result<T>> Check<T>(this Task<Result<T>> value, params Func<T, VoidResult>[] checks)
@@ -380,8 +413,11 @@ namespace Resultful
         /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="checks"/> or any check is <c>null</c>, before any check runs.
         /// <code>
         /// Ok 3              ── CheckAsync(inStock, underLimit) ──▶ Ok 3                 both checks gave Ok; value kept
-        /// Ok 3              ── CheckAsync(inStock, underLimit) ──▶ Fail ["sold out"]    inStock failed (underLimit not called)
-        /// Fail ["declined"] ── CheckAsync(inStock, underLimit) ──▶ Fail ["declined"]    (no check called)
+        /// Ok 3              ── CheckAsync(soldOut, underLimit) ──▶ Fail ["sold out"]    (underLimit not called)
+        /// Fail ["declined"] ── CheckAsync(inStock, underLimit) ──▶ Fail ["declined"]    (checks not called)
+        /// (inStock = async quantity =&gt; Ok)
+        /// (underLimit = async quantity =&gt; Ok)
+        /// (soldOut = async quantity =&gt; Fail ["sold out"])
         /// </code>
         /// </remarks>
         public static async Task<Result<T>> CheckAsync<T>(this Task<Result<T>> value, params Func<T, Task<VoidResult>>[] checks)
@@ -398,7 +434,7 @@ namespace Resultful
         /// <code>
         /// Ok 2            ── Then(x =&gt; Ok (x * 10), x =&gt; Ok (x + 1))     ──▶ Ok 21
         /// Ok 2            ── Then(x =&gt; Fail "declined", x =&gt; Ok (x + 1)) ──▶ Fail "declined"    (second step not called)
-        /// Fail "sold out" ── Then(x =&gt; Ok (x * 10), x =&gt; Ok (x + 1))     ──▶ Fail "sold out"    (no step called)
+        /// Fail "sold out" ── Then(x =&gt; Ok (x * 10), x =&gt; Ok (x + 1))     ──▶ Fail "sold out"    (steps not called)
         /// </code>
         /// </remarks>
         public static async Task<Result<T, TError>> Then<T, TError>(this Task<Result<T, TError>> value, params Func<T, Result<T, TError>>[] steps)
@@ -414,7 +450,7 @@ namespace Resultful
         /// <code>
         /// Ok 2            ── ThenAsync(async x =&gt; Ok (x * 10), async x =&gt; Ok (x + 1))     ──▶ Ok 21
         /// Ok 2            ── ThenAsync(async x =&gt; Fail "declined", async x =&gt; Ok (x + 1)) ──▶ Fail "declined"    (second step not called)
-        /// Fail "sold out" ── ThenAsync(async x =&gt; Ok (x * 10), async x =&gt; Ok (x + 1))     ──▶ Fail "sold out"    (no step called)
+        /// Fail "sold out" ── ThenAsync(async x =&gt; Ok (x * 10), async x =&gt; Ok (x + 1))     ──▶ Fail "sold out"    (steps not called)
         /// </code>
         /// </remarks>
         public static async Task<Result<T, TError>> ThenAsync<T, TError>(this Task<Result<T, TError>> value, params Func<T, Task<Result<T, TError>>>[] steps)
@@ -429,8 +465,11 @@ namespace Resultful
         /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="checks"/> or any check is <c>null</c>, before any check runs.
         /// <code>
         /// Ok 3            ── Check(inStock, underLimit) ──▶ Ok 3               both checks gave Ok; value kept
-        /// Ok 3            ── Check(inStock, underLimit) ──▶ Fail "sold out"    inStock failed (underLimit not called)
-        /// Fail "declined" ── Check(inStock, underLimit) ──▶ Fail "declined"    (no check called)
+        /// Ok 3            ── Check(soldOut, underLimit) ──▶ Fail "sold out"    (underLimit not called)
+        /// Fail "declined" ── Check(inStock, underLimit) ──▶ Fail "declined"    (checks not called)
+        /// (inStock = quantity =&gt; Ok)
+        /// (underLimit = quantity =&gt; Ok)
+        /// (soldOut = quantity =&gt; Fail "sold out")
         /// </code>
         /// </remarks>
         public static async Task<Result<T, TError>> Check<T, TError>(this Task<Result<T, TError>> value, params Func<T, VoidResult<TError>>[] checks)
@@ -445,8 +484,11 @@ namespace Resultful
         /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="checks"/> or any check is <c>null</c>, before any check runs.
         /// <code>
         /// Ok 3            ── CheckAsync(inStock, underLimit) ──▶ Ok 3               both checks gave Ok; value kept
-        /// Ok 3            ── CheckAsync(inStock, underLimit) ──▶ Fail "sold out"    inStock failed (underLimit not called)
-        /// Fail "declined" ── CheckAsync(inStock, underLimit) ──▶ Fail "declined"    (no check called)
+        /// Ok 3            ── CheckAsync(soldOut, underLimit) ──▶ Fail "sold out"    (underLimit not called)
+        /// Fail "declined" ── CheckAsync(inStock, underLimit) ──▶ Fail "declined"    (checks not called)
+        /// (inStock = async quantity =&gt; Ok)
+        /// (underLimit = async quantity =&gt; Ok)
+        /// (soldOut = async quantity =&gt; Fail "sold out")
         /// </code>
         /// </remarks>
         public static async Task<Result<T, TError>> CheckAsync<T, TError>(this Task<Result<T, TError>> value, params Func<T, Task<VoidResult<TError>>>[] checks)

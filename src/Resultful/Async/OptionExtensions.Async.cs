@@ -143,9 +143,10 @@ namespace Resultful
         /// <param name="bindFunc">Returns the next option from the value.</param>
         /// <remarks>
         /// <code>
-        /// Some "SAVE10" ── Bind(code =&gt; Lookup(code)) ──▶ Some 10%
-        /// Some "OLD5"   ── Bind(code =&gt; Lookup(code)) ──▶ None    (lookup found nothing)
-        /// None          ── Bind(code =&gt; Lookup(code)) ──▶ None    (bindFunc not called)
+        /// Some "SAVE10" ── Bind(lookup) ──▶ Some 10
+        /// Some "OLD5"   ── Bind(lookup) ──▶ None    (lookup found nothing)
+        /// None          ── Bind(lookup) ──▶ None    (bindFunc not called)
+        /// (lookup = code =&gt; code == "SAVE10" ? Some 10 : None)
         /// </code>
         /// </remarks>
         public static Task<Option<TResult>> Bind<T, TResult>(this Task<Option<T>> value, Func<T, Option<TResult>> bindFunc)
@@ -158,9 +159,10 @@ namespace Resultful
         /// <param name="bindFunc">Returns the next option from the value.</param>
         /// <remarks>
         /// <code>
-        /// Some "SAVE10" ── BindAsync(code =&gt; LookupAsync(code)) ──▶ Some 10%
-        /// Some "OLD5"   ── BindAsync(code =&gt; LookupAsync(code)) ──▶ None    (lookup found nothing)
-        /// None          ── BindAsync(code =&gt; LookupAsync(code)) ──▶ None    (bindFunc not called)
+        /// Some "SAVE10" ── BindAsync(lookup) ──▶ Some 10
+        /// Some "OLD5"   ── BindAsync(lookup) ──▶ None    (lookup found nothing)
+        /// None          ── BindAsync(lookup) ──▶ None    (bindFunc not called)
+        /// (lookup = async code =&gt; code == "SAVE10" ? Some 10 : None)
         /// </code>
         /// </remarks>
         public static Task<Option<TResult>> BindAsync<T, TResult>(this Task<Option<T>> value, Func<T, Task<Option<TResult>>> bindFunc)
@@ -506,6 +508,7 @@ namespace Resultful
         /// seed Some 0, [Some 5, Some 2, Some 3] ── FoldUntilAsync(async (a, b) =&gt; Some (a + b)) ──▶ Some 10
         /// seed Some 0, [Some 5, Some 2, Some 3] ── FoldUntilAsync(cap at 9)                        ──▶ Some 7     stops when aggrFunc gives None (5 + 2 + 3 &gt; 9)
         /// seed Some 0, [Some 5, None, Some 3]   ── FoldUntilAsync(async (a, b) =&gt; Some (a + b)) ──▶ None       one None makes it None
+        /// (cap at 9 = async (a, b) =&gt; a + b &lt;= 9 ? Some (a + b) : None)
         /// </code>
         /// </remarks>
         public static async Task<Option<TResult>> FoldUntilAsync<TResult, T>(this IEnumerable<Option<T>> values, Option<TResult> seed,
