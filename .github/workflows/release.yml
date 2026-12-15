@@ -156,16 +156,21 @@ jobs:
         with:
           user: ${{ vars.NUGET_USER || 'rtk_13' }} # the nuget.org account that owns the policy
 
-      # Each .nupkg's sibling .snupkg is staged with it. The key is read from NUGET_API_KEY, never the command line.
+      # Every package of the run goes into one staging group, named for the release (e.g. Resultful-0.2.0-beta07), so
+      # it is promoted with one "Promote group"; nuget.org creates the group. Each .nupkg's sibling .snupkg is staged
+      # with it. The key is read from NUGET_API_KEY, never the command line.
       - name: Stage on NuGet
         env:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
+          PLAN_JSON: ${{ needs.plan.outputs.plan_json }}
         run: |
           shopt -s globstar
+          group=$(jq -r 'map("\(.package_id)-\(.version)") | join("_")' <<< "$PLAN_JSON")
           for pkg in artifacts/**/*.nupkg; do
-            dotnet package stage push "$pkg" --source https://api.nuget.org/v3/index.json
-            echo "- Staged \`$(basename "$pkg")\`: promote it on nuget.org, then approve \`release-verify\`." >> "$GITHUB_STEP_SUMMARY"
+            dotnet package stage push "$pkg" --group "$group" --source https://api.nuget.org/v3/index.json
+            echo "- Staged \`$(basename "$pkg")\` in group \`$group\`." >> "$GITHUB_STEP_SUMMARY"
           done
+          echo "Promote group \`$group\` on nuget.org (Manage packages, Staging Groups), then approve \`release-verify\`." >> "$GITHUB_STEP_SUMMARY"
 
   # Approve release-verify once each version is promoted on nuget.org: this tags <package>/v<version> at the run's
   # commit and creates its GitHub Release.
