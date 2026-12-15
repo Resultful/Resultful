@@ -12,12 +12,34 @@ namespace Resultful.Examples.Tests;
 // behaviour, or a build against another package version, shows up here as a changed line or response.
 public sealed class ShopTests
 {
-    public static TheoryData<PricingStyle> Styles => [PricingStyle.Open, PricingStyle.Closed];
+    public static TheoryData<PricingStyle, Scenario> Cases()
+    {
+        var cases = new TheoryData<PricingStyle, Scenario>();
+        foreach (var style in Enum.GetValues<PricingStyle>())
+        {
+            foreach (var scenario in Scenarios.For(style))
+                cases.Add(style, scenario);
+        }
 
+        return cases;
+    }
+
+    // One case per style and scenario: a failure names the scenario and shows its line.
     [Theory]
-    [MemberData(nameof(Styles))]
-    public async Task Every_scenario_holds(PricingStyle style) =>
-        Assert.Equal(Scenarios.Expected(style), await Scenarios.RunAsync(style, TestContext.Current.CancellationToken));
+    [MemberData(nameof(Cases))]
+    public async Task Each_scenario_prints_its_expected_outcome(PricingStyle style, Scenario scenario)
+    {
+        _ = style;
+        Assert.Equal(scenario.Expected, await Scenarios.RunAsync(scenario, TestContext.Current.CancellationToken));
+    }
+
+    // The printed lines are what diffs against #94's output: the same IDs, in the same order, for each style.
+    [Fact]
+    public async Task The_printed_lines_are_the_expected_lines()
+    {
+        foreach (var style in Enum.GetValues<PricingStyle>())
+            Assert.Equal(Scenarios.Expected(style), await Scenarios.RunAsync(style, TestContext.Current.CancellationToken));
+    }
 
     [Fact]
     public async Task A_cancelled_token_stops_the_async_chain()
