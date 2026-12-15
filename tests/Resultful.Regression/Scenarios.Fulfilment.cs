@@ -39,7 +39,7 @@ public static partial class Scenarios
         }),
 
         // Discounts and loyalty points are Options: there is a value or there isn't, and no error to report.
-        Scenario.Of("B13", "a discount code and loyalty points", "off:4.00|0.00 fallback:0.10 vouchers:1|none both:0.10+120 points:130|10 codes:0.10 linq:12.00 nullable:none|7", () =>
+        Scenario.Of("B13", "a discount code and loyalty points", "off:4.00|0.00 fallback:0.10 vouchers:1|none both:0.10+120 points:130|10 codes:0.10 linq:12.00 percent:10.00 nullable:none|7", () =>
         {
             var save10 = Catalog.Discount("SAVE10");
             var nope = Catalog.Discount("NOPE");
@@ -52,9 +52,10 @@ public static partial class Scenarios
             // Unroll over Options drops the Nones (over Results, one failure fails the lot): the unknown code vanishes.
             var codes = DiscountCodes.Select(Catalog.Discount).Unroll().Match(rates => string.Join('+', rates.Select(Catalog.Money)), _ => "none");
             var linq = (from rate in save10 from p in Points("C-1") select p * rate).Match(Catalog.Money, _ => "none");
+            var percent = (from rate in save10 select rate * 100m).Match(Catalog.Money, _ => "none");
             int? noReferrals = null, referrals = 7;
             var nullable = $"{noReferrals.ToOption().Match(n => $"{n}", _ => "none")}|{referrals.ToOption().Match(n => $"{n}", _ => "none")}";
-            return $"off:{off} fallback:{fallback} vouchers:{vouchers} both:{both} points:{points} codes:{codes} linq:{linq} nullable:{nullable}";
+            return $"off:{off} fallback:{fallback} vouchers:{vouchers} both:{both} points:{points} codes:{codes} linq:{linq} percent:{percent} nullable:{nullable}";
         }),
     ];
 

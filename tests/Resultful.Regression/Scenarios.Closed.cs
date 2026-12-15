@@ -113,7 +113,6 @@ public static partial class Scenarios
             async Task<string> Checkout(string sku, string qty)
             {
                 var priced = await new ClosedPricing().PlaceAsync(sku, qty, ct)
-                    .TeeErrorAsync(async e => { await Task.Yield(); rejected.Add(e.Code()); })
                     .Check(_ => Reserve(sku, int.Parse(qty, System.Globalization.CultureInfo.InvariantCulture)))
                     .Tee(_ => started++)
                     .Bind(NotZero)
@@ -136,22 +135,30 @@ public static partial class Scenarios
             var outcomes = new List<string>();
             foreach (var (sku, qty) in new[] { ("SKU-00001", "4"), ("SKU-00001", "30"), ("SKU-00002", "5"), ("SKU-99999", "1") })
                 outcomes.Add(await Checkout(sku, qty));
+            // The price check: each quote the catalog rejects is logged.
+            Task<string> PriceCheck(string sku) => new ClosedPricing().PlaceAsync(sku, "1", ct)
+                .TeeErrorAsync(async e => { await Task.Yield(); rejected.Add(e.Code()); })
+                .Match(v => $"ok:{Catalog.Money(v)}", Err);
+
             var quotes = $"{await Quote("SKU-00001", "4")}|{await Quote("SKU-00002", "60")}";
+            await PriceCheck("SKU-99999");
             return $"checkout:{string.Join('|', outcomes)} started:{started} rejected:{string.Join(',', rejected)} quotes:{quotes} cached:{string.Join(',', cached)}";
         }),
 
-        Scenario.Of("B09", "what a handler does with a quote", "price:10.00|0.00 recent:SKU-00001 audit:ok|sku.unknown then:ok:9.00 rejected:1", () =>
+        Scenario.Of("B09", "a product page: a member price, the badge, and what was missed", "page:SKU-00001:9.00,in stock,ok|SKU-99999:0.00,unavailable,sku.unknown missed:sku.unknown", () =>
         {
-            var pricing = new ClosedPricing();
-            Result<decimal, ShopError> good = pricing.Place("SKU-00001", "4"), bad = pricing.Place("SKU-99999", "4");
-            var price = $"{Catalog.Money(good.ReturnOrValue(_ => 0m))}|{Catalog.Money(bad.ReturnOrValue(_ => 0m))}";
-            var recent = string.Join(',', new[] { ("SKU-00001", good), ("SKU-99999", bad) }
-                .Select(q => q.Item2.DiscardError().Map(_ => q.Item1)).Unroll().Or([]));
-            var audit = $"{Code(good.DiscardValue())}|{Code(bad.DiscardValue())}";
-            var then = Show(good.Then(total => total * 0.9m, total => total >= 1m ? total : new InvalidField("price", "min")));
-            var rejected = 0;
-            bad.TeeError(_ => rejected++);
-            return $"price:{price} recent:{recent} audit:{audit} then:{then} rejected:{rejected}";
+            var missed = new List<string>();
+            string Page(string sku)
+            {
+                var quote = new ClosedPricing().Place(sku, "4")
+                    .Then(total => total >= 1m ? total : new InvalidField("price", "min"), total => total * 0.9m)
+                    .TeeError(e => missed.Add(e.Code()));
+                var price = Catalog.Money(quote.ReturnOrValue(_ => 0m));
+                var badge = quote.DiscardError().Match(_ => "in stock", _ => "unavailable");
+                return $"{sku}:{price},{badge},{Code(quote.DiscardValue())}";
+            }
+
+            return $"page:{Page("SKU-00001")}|{Page("SKU-99999")} missed:{string.Join(',', missed)}";
         }),
 
         Scenario.Of("B12", "basket totals over priced lines", "sum:40.00 until:sku.unknown fold:40.00|lines.sku.unknown+price.limit folduntil:sku.unknown reduce:40.00", () =>

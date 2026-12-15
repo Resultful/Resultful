@@ -37,7 +37,7 @@ public sealed class SurfaceTests
         .. Both("Task<Result<T>>", "Task<Result<T, TError>>", "Map", "Bind", "Check", "Tee", "TeeAsync", "TeeErrorAsync", "Match"),
 
         // Query syntax.
-        "Result<T>.Select", "Result<T>.SelectMany", "Result<T, TError>.SelectMany", "Option<T>.SelectMany",
+        .. Both("Result<T>", "Result<T, TError>", "Select", "SelectMany"), "Option<T>.Select", "Option<T>.SelectMany",
     ];
 
     [Fact]

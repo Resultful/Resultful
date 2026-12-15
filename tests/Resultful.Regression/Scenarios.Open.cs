@@ -100,7 +100,7 @@ public static partial class Scenarios
             return $"line:{Line("SKU-00001", 4)}|{Line("SKU-00002", 5)} as:{asText} tagged:{tagged} both:{both}";
         }),
 
-        Scenario.Of("B08", "checkout, async: price, add VAT, charge, send the receipt", "checkout:ok:R-12.00|err:card.declined|err:sku.unknown quoted:2 quotes:ok:10.00|err:quote.manual|err:sku.unknown cached:SKU-00001=10.00 rejected:1", async ct =>
+        Scenario.Of("B08", "checkout, async: price, add VAT, charge, send the receipt", "checkout:ok:R-12.00|err:card.declined|err:sku.unknown quoted:2 quotes:ok:10.00|err:quote.manual cached:SKU-00001=10.00 rejected:1", async ct =>
         {
             var quoted = 0;
             var rejected = 0;
@@ -115,10 +115,9 @@ public static partial class Scenarios
                 return await receipt.MatchAsync(r => Task.FromResult($"ok:{r}"), e => Task.FromResult(Err(e)));
             }
 
-            // The quote API: quotes the catalog rejects are logged; big ones go to a person; the rest are cached.
+            // The quote API: big quotes go to a person; the rest are cached.
             var cached = new List<string>();
             Task<string> Quote(string sku, string qty) => new OpenPricing().PlaceAsync(sku, qty, ct)
-                .TeeErrorAsync(async _ => { await Task.Yield(); rejected++; })
                 .Bind(total => total <= 500m ? total.Ok() : "quote.manual")
                 .TeeAsync(async total => { await Task.Yield(); cached.Add($"{sku}={Catalog.Money(total)}"); })
                 .Match(v => $"ok:{Catalog.Money(v)}", Err);
@@ -126,22 +125,30 @@ public static partial class Scenarios
             var outcomes = new List<string>();
             foreach (var (sku, qty) in new[] { ("SKU-00001", "4"), ("SKU-00001", "30"), ("SKU-99999", "1") })
                 outcomes.Add(await Checkout(sku, qty));
-            var quotes = $"{await Quote("SKU-00001", "4")}|{await Quote("SKU-00002", "60")}|{await Quote("SKU-99999", "1")}";
+            // The price check: each quote the catalog rejects is logged.
+            Task<string> PriceCheck(string sku) => new OpenPricing().PlaceAsync(sku, "1", ct)
+                .TeeErrorAsync(async _ => { await Task.Yield(); rejected++; })
+                .Match(v => $"ok:{Catalog.Money(v)}", Err);
+
+            var quotes = $"{await Quote("SKU-00001", "4")}|{await Quote("SKU-00002", "60")}";
+            await PriceCheck("SKU-99999");
             return $"checkout:{string.Join('|', outcomes)} quoted:{quoted} quotes:{quotes} cached:{string.Join(',', cached)} rejected:{rejected}";
         }),
 
-        Scenario.Of("B09", "what a handler does with a quote", "price:10.00|0.00 recent:SKU-00001 audit:ok|sku.unknown then:ok:9.00 viewed:SKU-00001", () =>
+        Scenario.Of("B09", "a product page: a member price, the badge, and what was viewed", "page:SKU-00001:9.00,in stock,ok|SKU-99999:0.00,unavailable,sku.unknown viewed:SKU-00001", () =>
         {
-            var pricing = new OpenPricing();
-            Result<decimal> good = pricing.Place("SKU-00001", "4"), bad = pricing.Place("SKU-99999", "4");
-            var price = $"{Catalog.Money(good.ReturnOrValue(_ => 0m))}|{Catalog.Money(bad.ReturnOrValue(_ => 0m))}";
-            var recent = string.Join(',', new[] { ("SKU-00001", good), ("SKU-99999", bad) }
-                .Select(q => q.Item2.DiscardError().Map(_ => q.Item1)).Unroll().Or([]));
-            var audit = $"{Codes(good.DiscardValue())}|{Codes(bad.DiscardValue())}";
-            var then = Show(good.Then(total => (total * 0.9m).Ok(), total => total >= 1m ? total.Ok() : "price.min"));
             var viewed = new List<string>();
-            OpenPricing.Lookup("SKU-00001").Tee(p => viewed.Add(p.Sku));
-            return $"price:{price} recent:{recent} audit:{audit} then:{then} viewed:{string.Join(',', viewed)}";
+            string Page(string sku)
+            {
+                var quote = new OpenPricing().Place(sku, "4")
+                    .Then(total => total >= 1m ? total.Ok() : "price.min", total => (total * 0.9m).Ok())
+                    .Tee(_ => viewed.Add(sku));
+                var price = Catalog.Money(quote.ReturnOrValue(_ => 0m));
+                var badge = quote.DiscardError().Match(_ => "in stock", _ => "unavailable");
+                return $"{sku}:{price},{badge},{Codes(quote.DiscardValue())}";
+            }
+
+            return $"page:{Page("SKU-00001")}|{Page("SKU-99999")} viewed:{string.Join(',', viewed)}";
         }),
 
         Scenario.Of("B12", "basket totals over priced lines", "sum:40.00 until:sku.unknown fold:40.00|sku.unknown,price.limit folduntil:sku.unknown reduce:40.00", () =>
