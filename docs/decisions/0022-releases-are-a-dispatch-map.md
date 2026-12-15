@@ -37,7 +37,7 @@ The jobs:
 | `plan` | Checks the map: main only for a real run; each package is in the manifest; strict SemVer, no `v`; the tag and nuget.org version are free (or were made by this commit, for a re-run); the version is above every published one on its major.minor line; coupled packages released together. Writes `plan_json` | `contents: read` |
 | `verify_ci` | The commit's `ci` check passed (a dry run only warns) | `checks: read` |
 | `pack` | Writes `release-versions.props`, packs into `artifacts/<package>/`, runs the package checks and a NuGet consumer against it | `contents: read` |
-| `publish` | Stages each package (and its symbols) on nuget.org with `dotnet package stage push` and trusted publishing, all in one staging group named for the release (e.g. `Resultful-0.2.0-beta07`), in the `release` environment. Nothing is public until a maintainer promotes it on nuget.org, signed in with 2FA. No checkout | `id-token: write` |
+| `publish` | Stages each package (and its symbols) on nuget.org with `dotnet package stage push` and trusted publishing, in the `Resultful` staging group, in the `release` environment. Nothing is public until a maintainer promotes it on nuget.org, signed in with 2FA. No checkout | `id-token: write` |
 | `finalize` | Approved (`release-verify` environment) after promotion. Waits until each version is on nuget.org, tags `<package>/v<version>` (e.g. `Resultful/v0.2.0`) at the run's commit and creates its GitHub Release (a pre-release when the version has a `-`) No checkout | `contents: write` |
 
 The logic is in `eng/build.cs` (`ReleasePlan`, `ReleaseProps`, `ReleaseCheckArtifacts`), and runs only in the
