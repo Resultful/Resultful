@@ -14,6 +14,13 @@ namespace Resultful
         /// <param name="result1">Result 1.</param>
         /// <param name="result2">Result 2.</param>
         /// <param name="mergeFunc">Merges two errors into one.</param>
+        /// <remarks>
+        /// <code>
+        /// (Ok 1, Ok 2, Ok 3)                       ── Plus(merge) ──▶ Ok (1, 2, 3)
+        /// (Ok 1, Fail "sold out", Ok 3)            ── Plus(merge) ──▶ Fail "sold out"
+        /// (Ok 1, Fail "sold out", Fail "declined") ── Plus(merge) ──▶ Fail merge("sold out", "declined")    every failure kept
+        /// </code>
+        /// </remarks>
         public static Result<(T0, T1, T2), TError>
             Plus<T0, T1, T2, TError>
                 (this Result<T0, TError> result0, Result<T1, TError> result1, Result<T2, TError> result2, Func<TError, TError, TError> mergeFunc)
@@ -27,6 +34,13 @@ namespace Resultful
         /// <param name="result0">Result 0.</param>
         /// <param name="result1">Result 1.</param>
         /// <param name="result2">Result 2.</param>
+        /// <remarks>
+        /// <code>
+        /// (Ok 1, Ok 2, Ok 3)       ── Plus() ──▶ Ok (1, 2, 3)
+        /// (Ok 1, Fail e1, Ok 3)    ── Plus() ──▶ Fail e1
+        /// (Ok 1, Fail e1, Fail e2) ── Plus() ──▶ Fail e1.Plus(e2)    every failure kept
+        /// </code>
+        /// </remarks>
         public static Result<(T0, T1, T2), TError>
             Plus<T0, T1, T2, TError>
                 (this Result<T0, TError> result0, Result<T1, TError> result1, Result<T2, TError> result2) where TError : IPlus<TError, TError>
@@ -39,6 +53,13 @@ namespace Resultful
         /// <param name="result0">Result 0.</param>
         /// <param name="result1">Result 1.</param>
         /// <param name="result2">Result 2.</param>
+        /// <remarks>
+        /// <code>
+        /// (Ok 1, Ok 2, Ok 3)                           ── Plus() ──▶ Ok (1, 2, 3)
+        /// (Ok 1, Fail ["sold out"], Ok 3)              ── Plus() ──▶ Fail ["sold out"]
+        /// (Ok 1, Fail ["sold out"], Fail ["declined"]) ── Plus() ──▶ Fail ["sold out", "declined"]    every failure kept, in order
+        /// </code>
+        /// </remarks>
         public static Result<(T0, T1, T2)>
             Plus<T0, T1, T2>
                 (this Result<T0> result0, Result<T1> result1, Result<T2> result2)
@@ -55,6 +76,13 @@ namespace Resultful
         /// <param name="result2">Result 2.</param>
         /// <param name="result3">Result 3.</param>
         /// <param name="mergeFunc">Merges two errors into one.</param>
+        /// <remarks>
+        /// <code>
+        /// (Ok 1, Ok 2, Ok 3, Ok 4)                       ── Plus(merge) ──▶ Ok (1, 2, 3, 4)
+        /// (Ok 1, Fail "sold out", Ok 3, Ok 4)            ── Plus(merge) ──▶ Fail "sold out"
+        /// (Ok 1, Fail "sold out", Ok 3, Fail "declined") ── Plus(merge) ──▶ Fail merge("sold out", "declined")    every failure kept
+        /// </code>
+        /// </remarks>
         public static Result<(T0, T1, T2, T3), TError>
             Plus<T0, T1, T2, T3, TError>
                 (this Result<T0, TError> result0, Result<T1, TError> result1, Result<T2, TError> result2, Result<T3, TError> result3, Func<TError, TError, TError> mergeFunc)
@@ -70,6 +98,13 @@ namespace Resultful
         /// <param name="result1">Result 1.</param>
         /// <param name="result2">Result 2.</param>
         /// <param name="result3">Result 3.</param>
+        /// <remarks>
+        /// <code>
+        /// (Ok 1, Ok 2, Ok 3, Ok 4)       ── Plus() ──▶ Ok (1, 2, 3, 4)
+        /// (Ok 1, Fail e1, Ok 3, Ok 4)    ── Plus() ──▶ Fail e1
+        /// (Ok 1, Fail e1, Ok 3, Fail e2) ── Plus() ──▶ Fail e1.Plus(e2)    every failure kept
+        /// </code>
+        /// </remarks>
         public static Result<(T0, T1, T2, T3), TError>
             Plus<T0, T1, T2, T3, TError>
                 (this Result<T0, TError> result0, Result<T1, TError> result1, Result<T2, TError> result2, Result<T3, TError> result3) where TError : IPlus<TError, TError>
@@ -84,6 +119,13 @@ namespace Resultful
         /// <param name="result1">Result 1.</param>
         /// <param name="result2">Result 2.</param>
         /// <param name="result3">Result 3.</param>
+        /// <remarks>
+        /// <code>
+        /// (Ok 1, Ok 2, Ok 3, Ok 4)                           ── Plus() ──▶ Ok (1, 2, 3, 4)
+        /// (Ok 1, Fail ["sold out"], Ok 3, Ok 4)              ── Plus() ──▶ Fail ["sold out"]
+        /// (Ok 1, Fail ["sold out"], Ok 3, Fail ["declined"]) ── Plus() ──▶ Fail ["sold out", "declined"]    every failure kept, in order
+        /// </code>
+        /// </remarks>
         public static Result<(T0, T1, T2, T3)>
             Plus<T0, T1, T2, T3>
                 (this Result<T0> result0, Result<T1> result1, Result<T2> result2, Result<T3> result3)
@@ -102,6 +144,13 @@ namespace Resultful
         /// <param name="result3">Result 3.</param>
         /// <param name="result4">Result 4.</param>
         /// <param name="mergeFunc">Merges two errors into one.</param>
+        /// <remarks>
+        /// <code>
+        /// (Ok 1, Ok 2, Ok 3, Ok 4, Ok 5)                       ── Plus(merge) ──▶ Ok (1, 2, 3, 4, 5)
+        /// (Ok 1, Fail "sold out", Ok 3, Ok 4, Ok 5)            ── Plus(merge) ──▶ Fail "sold out"
+        /// (Ok 1, Fail "sold out", Ok 3, Ok 4, Fail "declined") ── Plus(merge) ──▶ Fail merge("sold out", "declined")    every failure kept
+        /// </code>
+        /// </remarks>
         public static Result<(T0, T1, T2, T3, T4), TError>
             Plus<T0, T1, T2, T3, T4, TError>
                 (this Result<T0, TError> result0, Result<T1, TError> result1, Result<T2, TError> result2, Result<T3, TError> result3, Result<T4, TError> result4, Func<TError, TError, TError> mergeFunc)
@@ -119,6 +168,13 @@ namespace Resultful
         /// <param name="result2">Result 2.</param>
         /// <param name="result3">Result 3.</param>
         /// <param name="result4">Result 4.</param>
+        /// <remarks>
+        /// <code>
+        /// (Ok 1, Ok 2, Ok 3, Ok 4, Ok 5)       ── Plus() ──▶ Ok (1, 2, 3, 4, 5)
+        /// (Ok 1, Fail e1, Ok 3, Ok 4, Ok 5)    ── Plus() ──▶ Fail e1
+        /// (Ok 1, Fail e1, Ok 3, Ok 4, Fail e2) ── Plus() ──▶ Fail e1.Plus(e2)    every failure kept
+        /// </code>
+        /// </remarks>
         public static Result<(T0, T1, T2, T3, T4), TError>
             Plus<T0, T1, T2, T3, T4, TError>
                 (this Result<T0, TError> result0, Result<T1, TError> result1, Result<T2, TError> result2, Result<T3, TError> result3, Result<T4, TError> result4) where TError : IPlus<TError, TError>
@@ -135,6 +191,13 @@ namespace Resultful
         /// <param name="result2">Result 2.</param>
         /// <param name="result3">Result 3.</param>
         /// <param name="result4">Result 4.</param>
+        /// <remarks>
+        /// <code>
+        /// (Ok 1, Ok 2, Ok 3, Ok 4, Ok 5)                           ── Plus() ──▶ Ok (1, 2, 3, 4, 5)
+        /// (Ok 1, Fail ["sold out"], Ok 3, Ok 4, Ok 5)              ── Plus() ──▶ Fail ["sold out"]
+        /// (Ok 1, Fail ["sold out"], Ok 3, Ok 4, Fail ["declined"]) ── Plus() ──▶ Fail ["sold out", "declined"]    every failure kept, in order
+        /// </code>
+        /// </remarks>
         public static Result<(T0, T1, T2, T3, T4)>
             Plus<T0, T1, T2, T3, T4>
                 (this Result<T0> result0, Result<T1> result1, Result<T2> result2, Result<T3> result3, Result<T4> result4)
@@ -155,6 +218,13 @@ namespace Resultful
         /// <param name="result4">Result 4.</param>
         /// <param name="result5">Result 5.</param>
         /// <param name="mergeFunc">Merges two errors into one.</param>
+        /// <remarks>
+        /// <code>
+        /// (Ok 1, Ok 2, Ok 3, Ok 4, Ok 5, Ok 6)                       ── Plus(merge) ──▶ Ok (1, 2, 3, 4, 5, 6)
+        /// (Ok 1, Fail "sold out", Ok 3, Ok 4, Ok 5, Ok 6)            ── Plus(merge) ──▶ Fail "sold out"
+        /// (Ok 1, Fail "sold out", Ok 3, Ok 4, Ok 5, Fail "declined") ── Plus(merge) ──▶ Fail merge("sold out", "declined")    every failure kept
+        /// </code>
+        /// </remarks>
         public static Result<(T0, T1, T2, T3, T4, T5), TError>
             Plus<T0, T1, T2, T3, T4, T5, TError>
                 (this Result<T0, TError> result0, Result<T1, TError> result1, Result<T2, TError> result2, Result<T3, TError> result3, Result<T4, TError> result4, Result<T5, TError> result5, Func<TError, TError, TError> mergeFunc)
@@ -174,6 +244,13 @@ namespace Resultful
         /// <param name="result3">Result 3.</param>
         /// <param name="result4">Result 4.</param>
         /// <param name="result5">Result 5.</param>
+        /// <remarks>
+        /// <code>
+        /// (Ok 1, Ok 2, Ok 3, Ok 4, Ok 5, Ok 6)       ── Plus() ──▶ Ok (1, 2, 3, 4, 5, 6)
+        /// (Ok 1, Fail e1, Ok 3, Ok 4, Ok 5, Ok 6)    ── Plus() ──▶ Fail e1
+        /// (Ok 1, Fail e1, Ok 3, Ok 4, Ok 5, Fail e2) ── Plus() ──▶ Fail e1.Plus(e2)    every failure kept
+        /// </code>
+        /// </remarks>
         public static Result<(T0, T1, T2, T3, T4, T5), TError>
             Plus<T0, T1, T2, T3, T4, T5, TError>
                 (this Result<T0, TError> result0, Result<T1, TError> result1, Result<T2, TError> result2, Result<T3, TError> result3, Result<T4, TError> result4, Result<T5, TError> result5) where TError : IPlus<TError, TError>
@@ -192,6 +269,13 @@ namespace Resultful
         /// <param name="result3">Result 3.</param>
         /// <param name="result4">Result 4.</param>
         /// <param name="result5">Result 5.</param>
+        /// <remarks>
+        /// <code>
+        /// (Ok 1, Ok 2, Ok 3, Ok 4, Ok 5, Ok 6)                           ── Plus() ──▶ Ok (1, 2, 3, 4, 5, 6)
+        /// (Ok 1, Fail ["sold out"], Ok 3, Ok 4, Ok 5, Ok 6)              ── Plus() ──▶ Fail ["sold out"]
+        /// (Ok 1, Fail ["sold out"], Ok 3, Ok 4, Ok 5, Fail ["declined"]) ── Plus() ──▶ Fail ["sold out", "declined"]    every failure kept, in order
+        /// </code>
+        /// </remarks>
         public static Result<(T0, T1, T2, T3, T4, T5)>
             Plus<T0, T1, T2, T3, T4, T5>
                 (this Result<T0> result0, Result<T1> result1, Result<T2> result2, Result<T3> result3, Result<T4> result4, Result<T5> result5)
@@ -214,6 +298,13 @@ namespace Resultful
         /// <param name="result5">Result 5.</param>
         /// <param name="result6">Result 6.</param>
         /// <param name="mergeFunc">Merges two errors into one.</param>
+        /// <remarks>
+        /// <code>
+        /// (Ok 1, Ok 2, Ok 3, Ok 4, Ok 5, Ok 6, Ok 7)                       ── Plus(merge) ──▶ Ok (1, 2, 3, 4, 5, 6, 7)
+        /// (Ok 1, Fail "sold out", Ok 3, Ok 4, Ok 5, Ok 6, Ok 7)            ── Plus(merge) ──▶ Fail "sold out"
+        /// (Ok 1, Fail "sold out", Ok 3, Ok 4, Ok 5, Ok 6, Fail "declined") ── Plus(merge) ──▶ Fail merge("sold out", "declined")    every failure kept
+        /// </code>
+        /// </remarks>
         public static Result<(T0, T1, T2, T3, T4, T5, T6), TError>
             Plus<T0, T1, T2, T3, T4, T5, T6, TError>
                 (this Result<T0, TError> result0, Result<T1, TError> result1, Result<T2, TError> result2, Result<T3, TError> result3, Result<T4, TError> result4, Result<T5, TError> result5, Result<T6, TError> result6, Func<TError, TError, TError> mergeFunc)
@@ -235,6 +326,13 @@ namespace Resultful
         /// <param name="result4">Result 4.</param>
         /// <param name="result5">Result 5.</param>
         /// <param name="result6">Result 6.</param>
+        /// <remarks>
+        /// <code>
+        /// (Ok 1, Ok 2, Ok 3, Ok 4, Ok 5, Ok 6, Ok 7)       ── Plus() ──▶ Ok (1, 2, 3, 4, 5, 6, 7)
+        /// (Ok 1, Fail e1, Ok 3, Ok 4, Ok 5, Ok 6, Ok 7)    ── Plus() ──▶ Fail e1
+        /// (Ok 1, Fail e1, Ok 3, Ok 4, Ok 5, Ok 6, Fail e2) ── Plus() ──▶ Fail e1.Plus(e2)    every failure kept
+        /// </code>
+        /// </remarks>
         public static Result<(T0, T1, T2, T3, T4, T5, T6), TError>
             Plus<T0, T1, T2, T3, T4, T5, T6, TError>
                 (this Result<T0, TError> result0, Result<T1, TError> result1, Result<T2, TError> result2, Result<T3, TError> result3, Result<T4, TError> result4, Result<T5, TError> result5, Result<T6, TError> result6) where TError : IPlus<TError, TError>
@@ -255,6 +353,13 @@ namespace Resultful
         /// <param name="result4">Result 4.</param>
         /// <param name="result5">Result 5.</param>
         /// <param name="result6">Result 6.</param>
+        /// <remarks>
+        /// <code>
+        /// (Ok 1, Ok 2, Ok 3, Ok 4, Ok 5, Ok 6, Ok 7)                           ── Plus() ──▶ Ok (1, 2, 3, 4, 5, 6, 7)
+        /// (Ok 1, Fail ["sold out"], Ok 3, Ok 4, Ok 5, Ok 6, Ok 7)              ── Plus() ──▶ Fail ["sold out"]
+        /// (Ok 1, Fail ["sold out"], Ok 3, Ok 4, Ok 5, Ok 6, Fail ["declined"]) ── Plus() ──▶ Fail ["sold out", "declined"]    every failure kept, in order
+        /// </code>
+        /// </remarks>
         public static Result<(T0, T1, T2, T3, T4, T5, T6)>
             Plus<T0, T1, T2, T3, T4, T5, T6>
                 (this Result<T0> result0, Result<T1> result1, Result<T2> result2, Result<T3> result3, Result<T4> result4, Result<T5> result5, Result<T6> result6)
@@ -279,6 +384,13 @@ namespace Resultful
         /// <param name="result6">Result 6.</param>
         /// <param name="result7">Result 7.</param>
         /// <param name="mergeFunc">Merges two errors into one.</param>
+        /// <remarks>
+        /// <code>
+        /// (Ok 1, Ok 2, Ok 3, Ok 4, Ok 5, Ok 6, Ok 7, Ok 8)                       ── Plus(merge) ──▶ Ok (1, 2, 3, 4, 5, 6, 7, 8)
+        /// (Ok 1, Fail "sold out", Ok 3, Ok 4, Ok 5, Ok 6, Ok 7, Ok 8)            ── Plus(merge) ──▶ Fail "sold out"
+        /// (Ok 1, Fail "sold out", Ok 3, Ok 4, Ok 5, Ok 6, Ok 7, Fail "declined") ── Plus(merge) ──▶ Fail merge("sold out", "declined")    every failure kept
+        /// </code>
+        /// </remarks>
         public static Result<(T0, T1, T2, T3, T4, T5, T6, T7), TError>
             Plus<T0, T1, T2, T3, T4, T5, T6, T7, TError>
                 (this Result<T0, TError> result0, Result<T1, TError> result1, Result<T2, TError> result2, Result<T3, TError> result3, Result<T4, TError> result4, Result<T5, TError> result5, Result<T6, TError> result6, Result<T7, TError> result7, Func<TError, TError, TError> mergeFunc)
@@ -302,6 +414,13 @@ namespace Resultful
         /// <param name="result5">Result 5.</param>
         /// <param name="result6">Result 6.</param>
         /// <param name="result7">Result 7.</param>
+        /// <remarks>
+        /// <code>
+        /// (Ok 1, Ok 2, Ok 3, Ok 4, Ok 5, Ok 6, Ok 7, Ok 8)       ── Plus() ──▶ Ok (1, 2, 3, 4, 5, 6, 7, 8)
+        /// (Ok 1, Fail e1, Ok 3, Ok 4, Ok 5, Ok 6, Ok 7, Ok 8)    ── Plus() ──▶ Fail e1
+        /// (Ok 1, Fail e1, Ok 3, Ok 4, Ok 5, Ok 6, Ok 7, Fail e2) ── Plus() ──▶ Fail e1.Plus(e2)    every failure kept
+        /// </code>
+        /// </remarks>
         public static Result<(T0, T1, T2, T3, T4, T5, T6, T7), TError>
             Plus<T0, T1, T2, T3, T4, T5, T6, T7, TError>
                 (this Result<T0, TError> result0, Result<T1, TError> result1, Result<T2, TError> result2, Result<T3, TError> result3, Result<T4, TError> result4, Result<T5, TError> result5, Result<T6, TError> result6, Result<T7, TError> result7) where TError : IPlus<TError, TError>
@@ -324,6 +443,13 @@ namespace Resultful
         /// <param name="result5">Result 5.</param>
         /// <param name="result6">Result 6.</param>
         /// <param name="result7">Result 7.</param>
+        /// <remarks>
+        /// <code>
+        /// (Ok 1, Ok 2, Ok 3, Ok 4, Ok 5, Ok 6, Ok 7, Ok 8)                           ── Plus() ──▶ Ok (1, 2, 3, 4, 5, 6, 7, 8)
+        /// (Ok 1, Fail ["sold out"], Ok 3, Ok 4, Ok 5, Ok 6, Ok 7, Ok 8)              ── Plus() ──▶ Fail ["sold out"]
+        /// (Ok 1, Fail ["sold out"], Ok 3, Ok 4, Ok 5, Ok 6, Ok 7, Fail ["declined"]) ── Plus() ──▶ Fail ["sold out", "declined"]    every failure kept, in order
+        /// </code>
+        /// </remarks>
         public static Result<(T0, T1, T2, T3, T4, T5, T6, T7)>
             Plus<T0, T1, T2, T3, T4, T5, T6, T7>
                 (this Result<T0> result0, Result<T1> result1, Result<T2> result2, Result<T3> result3, Result<T4> result4, Result<T5> result5, Result<T6> result6, Result<T7> result7)

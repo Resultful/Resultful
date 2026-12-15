@@ -15,7 +15,13 @@ namespace Resultful
         /// <summary>Returns <paramref name="value"/> as an option with a value.</summary>
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="value">The value.</param>
-        /// <remarks>A <c>null</c> value still gives an option with a value. Use <c>ToOption</c> to turn <c>null</c> into None.</remarks>
+        /// <remarks>
+        /// A <c>null</c> value still gives an option with a value. Use <c>ToOption</c> to turn <c>null</c> into None.
+        /// <code>
+        /// "SAVE10" ── Some() ──▶ Some "SAVE10"
+        /// null     ── Some() ──▶ Some null    (not None)
+        /// </code>
+        /// </remarks>
         public static Option<T> Some<T>(this T value) => value;
 
         //Plus on Option<T>
@@ -24,6 +30,14 @@ namespace Resultful
         /// <typeparam name="TRight">The type of the right value.</typeparam>
         /// <param name="left">The first option.</param>
         /// <param name="right">The second option.</param>
+        /// <remarks>
+        /// <code>
+        /// (Some 5, Some 2) ── Plus() ──▶ Some (5, 2)
+        /// (Some 5, None)   ── Plus() ──▶ None
+        /// (None, Some 2)   ── Plus() ──▶ None
+        /// (None, None)     ── Plus() ──▶ None
+        /// </code>
+        /// </remarks>
         public static Option<(TLeft, TRight)> Plus<TLeft, TRight>(this Option<TLeft> left, Option<TRight> right)
             => left.Bind(leftValue => right.Map(rightValue => (leftValue, rightValue)));
 
@@ -33,6 +47,14 @@ namespace Resultful
         /// <typeparam name="TResult">The type of the combined value.</typeparam>
         /// <param name="left">The first option.</param>
         /// <param name="right">The second option.</param>
+        /// <remarks>
+        /// <code>
+        /// (Some 5, Some 2) ── Plus() ──▶ Some 5.Plus(2)
+        /// (Some 5, None)   ── Plus() ──▶ None
+        /// (None, Some 2)   ── Plus() ──▶ None
+        /// (None, None)     ── Plus() ──▶ None
+        /// </code>
+        /// </remarks>
         public static Option<TResult> Plus<TLeft, TRight, TResult>(this Option<TLeft> left, Option<TRight> right) where TLeft : IPlus<TRight, TResult>
             => left.Bind(leftValue => right.Map(leftValue.Plus));
 
@@ -43,6 +65,15 @@ namespace Resultful
         /// <param name="left">The first option.</param>
         /// <param name="right">The second option.</param>
         /// <param name="plusFunc">Combines the two values.</param>
+        /// <remarks>
+        /// <code>
+        /// (Some 5, Some 2) ── Plus((a, b) =&gt; a + b) ──▶ Some 7
+        /// (Some 5, None)   ── Plus((a, b) =&gt; a + b) ──▶ None
+        /// (None, Some 2)   ── Plus((a, b) =&gt; a + b) ──▶ None
+        /// (None, None)     ── Plus((a, b) =&gt; a + b) ──▶ None
+        /// (plusFunc runs only when both have a value)
+        /// </code>
+        /// </remarks>
         public static Option<TResult> Plus<TLeft, TRight, TResult>(this Option<TLeft> left, Option<TRight> right, Func<TLeft, TRight, TResult> plusFunc)
             => left.Bind(leftValue => right.Map(rightValue => plusFunc.ThrowIfDefault(nameof(plusFunc))(leftValue, rightValue)));
 
@@ -50,6 +81,13 @@ namespace Resultful
         /// <summary>Returns the inner option, or None if the outer option is None.</summary>
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="value">The option.</param>
+        /// <remarks>
+        /// <code>
+        /// Some (Some "SAVE10") ── Flatten() ──▶ Some "SAVE10"
+        /// Some None            ── Flatten() ──▶ None
+        /// None                 ── Flatten() ──▶ None
+        /// </code>
+        /// </remarks>
         public static Option<T> Flatten<T>(this Option<Option<T>> value)
             => value.Match(Result.Id, _ => Option<T>.None);
 
@@ -57,6 +95,13 @@ namespace Resultful
         /// <summary>Returns every option's value, in order, if all of them have one. Returns None if any item is None, as <c>Unroll</c> over results fails if any result fails.</summary>
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="values">The options.</param>
+        /// <remarks>
+        /// <code>
+        /// [Some 5, Some 2, Some 3] ── Unroll() ──▶ Some [5, 2, 3]
+        /// [Some 5, None, Some 3]   ── Unroll() ──▶ None    one None, as one failure fails Unroll over results
+        /// []                       ── Unroll() ──▶ Some []
+        /// </code>
+        /// </remarks>
         public static Option<IEnumerable<T>> Unroll<T>(this IEnumerable<Option<T>> values)
         {
             var found = new List<T>();
@@ -75,6 +120,12 @@ namespace Resultful
         /// <summary>Returns the values of the options that have one, in order. None items are skipped.</summary>
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="values">The options.</param>
+        /// <remarks>
+        /// <code>
+        /// [Some 5, None, Some 3] ── Values() ──▶ [5, 3]    None skipped
+        /// [None, None]           ── Values() ──▶ []
+        /// </code>
+        /// </remarks>
         public static IEnumerable<T> Values<T>(this IEnumerable<Option<T>> values)
             => values.ThrowIfDefault(nameof(values)).SelectMany(item => item.Match(value => new[] { value }, _ => EmptyArray<T>.Get));
 
@@ -82,6 +133,12 @@ namespace Resultful
         /// <summary>Returns None if <paramref name="value"/> is <c>null</c>, or an option with the value otherwise.</summary>
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="value">The value.</param>
+        /// <remarks>
+        /// <code>
+        /// "SAVE10" ── ToOption() ──▶ Some "SAVE10"
+        /// null     ── ToOption() ──▶ None
+        /// </code>
+        /// </remarks>
         public static Option<T> ToOption<T>(this T value)
             => value?.Some() ?? new None();
 
@@ -90,7 +147,14 @@ namespace Resultful
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="values">The options.</param>
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
-        /// <remarks>Throws <see cref="System.ArgumentException"/> if there are no items.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentException"/> if there are no items.
+        /// <code>
+        /// [Some 5, Some 2, Some 3] ── Reduce((a, b) =&gt; a + b) ──▶ Some 10
+        /// [Some 5, None, Some 3]   ── Reduce((a, b) =&gt; a + b) ──▶ None    one None makes it None
+        /// []                       ── Reduce((a, b) =&gt; a + b) ──▶ throws ArgumentException
+        /// </code>
+        /// </remarks>
         public static Option<T> Reduce<T>(this IEnumerable<Option<T>> values, Func<T, T, T> aggrFunc)
         {
             using (var enumerator = values.ThrowIfDefault(nameof(values)).GetEnumerator())
@@ -102,7 +166,14 @@ namespace Resultful
         /// <summary>Combines the values in order with <typeparamref name="T"/>'s <c>Plus</c>. Returns None if any item is None.</summary>
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="values">The options.</param>
-        /// <remarks>Throws <see cref="System.ArgumentException"/> if there are no items.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentException"/> if there are no items.
+        /// <code>
+        /// [Some 5, Some 2, Some 3] ── Reduce() ──▶ Some 5.Plus(2).Plus(3)
+        /// [Some 5, None, Some 3]   ── Reduce() ──▶ None    one None makes it None
+        /// []                       ── Reduce() ──▶ throws ArgumentException
+        /// </code>
+        /// </remarks>
         public static Option<T> Reduce<T>(this IEnumerable<Option<T>> values) where T : IPlus<T, T>
             => values.ThrowIfDefault(nameof(values)).Reduce((x, y) => x.Plus(y));
 
@@ -111,7 +182,16 @@ namespace Resultful
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="values">The options.</param>
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
-        /// <remarks>Throws <see cref="System.ArgumentException"/> if there are no items.</remarks>
+        /// <remarks>
+        /// Throws <see cref="System.ArgumentException"/> if there are no items.
+        /// <code>
+        /// [Some 5, Some 2, Some 3] ── ReduceUntil((a, b) =&gt; Some (a + b)) ──▶ Some 10
+        /// [Some 5, None, Some 3]   ── ReduceUntil((a, b) =&gt; Some (a + b)) ──▶ None      one None makes it None
+        /// [None, Some 3]           ── ReduceUntil((a, b) =&gt; Some (a + b)) ──▶ None
+        /// [Some 5, Some 2, Some 3] ── ReduceUntil((a, b) =&gt; None)         ──▶ None      aggrFunc gave None
+        /// []                       ── ReduceUntil((a, b) =&gt; Some (a + b)) ──▶ throws ArgumentException
+        /// </code>
+        /// </remarks>
         public static Option<T> ReduceUntil<T>(this IEnumerable<Option<T>> values,
             Func<T, T, Option<T>> aggrFunc)
         {
@@ -129,6 +209,14 @@ namespace Resultful
         /// <param name="values">The options.</param>
         /// <param name="seed">The starting value.</param>
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
+        /// <remarks>
+        /// <code>
+        /// seed Some 10, [Some 5, Some 2, Some 3] ── Fold((a, b) =&gt; a + b) ──▶ Some 20
+        /// seed Some 10, [Some 5, None, Some 3]   ── Fold((a, b) =&gt; a + b) ──▶ None       one None makes it None
+        /// seed None, [Some 5, Some 3]            ── Fold((a, b) =&gt; a + b) ──▶ None
+        /// seed Some 10, []                       ── Fold((a, b) =&gt; a + b) ──▶ Some 10
+        /// </code>
+        /// </remarks>
         public static Option<TResult> Fold<TResult, T>(this IEnumerable<Option<T>> values, Option<TResult> seed,
             Func<TResult, T, TResult> aggrFunc)
         {
@@ -145,6 +233,13 @@ namespace Resultful
         /// <param name="values">The options.</param>
         /// <param name="seed">The starting value.</param>
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
+        /// <remarks>
+        /// <code>
+        /// seed Some 0, [Some 5, Some 2, Some 3] ── FoldUntil((a, b) =&gt; Some (a + b)) ──▶ Some 10
+        /// seed Some 0, [Some 5, Some 2, Some 3] ── FoldUntil(cap at 9)                  ──▶ Some 7     stops when aggrFunc gives None (5 + 2 + 3 &gt; 9)
+        /// seed Some 0, [Some 5, None, Some 3]   ── FoldUntil((a, b) =&gt; Some (a + b)) ──▶ None       one None makes it None
+        /// </code>
+        /// </remarks>
         public static Option<TResult> FoldUntil<TResult, T>(this IEnumerable<Option<T>> values, Option<TResult> seed,
             Func<TResult, T, Option<TResult>> aggrFunc)
         {
@@ -160,6 +255,13 @@ namespace Resultful
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="values">The options.</param>
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
+        /// <remarks>
+        /// <code>
+        /// [Some 5, Some 2, Some 3] ── TryReduce((a, b) =&gt; a + b) ──▶ Some 10
+        /// [Some 5, None, Some 3]   ── TryReduce((a, b) =&gt; a + b) ──▶ None    one None makes it None
+        /// []                       ── TryReduce((a, b) =&gt; a + b) ──▶ None
+        /// </code>
+        /// </remarks>
         public static Option<T> TryReduce<T>(this IEnumerable<Option<T>> values,
             Func<T, T, T> aggrFunc)
         {
@@ -175,6 +277,14 @@ namespace Resultful
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="values">The options.</param>
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
+        /// <remarks>
+        /// <code>
+        /// [Some 5, Some 2, Some 3] ── TryReduceUntil((a, b) =&gt; Some (a + b)) ──▶ Some 10
+        /// [Some 5, None, Some 3]   ── TryReduceUntil((a, b) =&gt; Some (a + b)) ──▶ None      one None makes it None
+        /// [Some 5, Some 2, Some 3] ── TryReduceUntil((a, b) =&gt; None)         ──▶ None      aggrFunc gave None
+        /// []                       ── TryReduceUntil((a, b) =&gt; Some (a + b)) ──▶ None
+        /// </code>
+        /// </remarks>
         public static Option<T> TryReduceUntil<T>(this IEnumerable<Option<T>> values,
             Func<T, T, Option<T>> aggrFunc)
         {
