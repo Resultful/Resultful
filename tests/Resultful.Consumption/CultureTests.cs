@@ -4,8 +4,8 @@ using Xunit;
 namespace Resultful.Consumption;
 
 /// <summary>
-/// eng/run-tests.cs runs this suite again under each culture in the project's TestCultures, set for the whole run
-/// (xunit.v3's -culture), and names it in RESULTFUL_TEST_CULTURE. This checks the culture really took effect, so
+/// eng/build.cs (Test) runs this suite again under tr-TR, set for the whole run (xunit.v3's --culture). A run that
+/// names its culture in RESULTFUL_TEST_CULTURE gets it checked here. This checks the culture really took effect, so
 /// a run labelled tr-TR can't silently use the machine's culture.
 /// </summary>
 public sealed class CultureTests
