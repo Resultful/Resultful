@@ -28,6 +28,21 @@ public sealed class EnumerableAndLinqTests
     }
 
     [Fact]
+    public async Task Empty_sequences_give_None_from_TryReduce_and_throw_from_Reduce()
+    {
+        IEnumerable<int> none = [];
+        IEnumerable<Option<int>> noOptions = [];
+
+        Assert.False(none.TryReduce((a, b) => a + b).Match(_ => true, _ => false));
+        Assert.False(none.TryReduceUntil((a, b) => (a + b).Some()).Match(_ => true, _ => false));
+        Assert.False(noOptions.TryReduce((a, b) => a + b).Match(_ => true, _ => false));
+        Assert.False(noOptions.TryReduceUntil((a, b) => (a + b).Some()).Match(_ => true, _ => false));
+
+        await Assert.ThrowsAsync<ArgumentException>(() => none.ReduceUntilAsync((a, b) => Task.FromResult((a + b).Some())));
+        await Assert.ThrowsAsync<ArgumentException>(() => noOptions.ReduceUntil((a, b) => Task.FromResult((a + b).Some())));
+    }
+
+    [Fact]
     public void LinqExtensions_query_and_method_syntax_for_Result_and_Option()
     {
         // Result<T>

@@ -50,12 +50,6 @@ namespace Resultful.Utils
 
         //Normal for Result<T>
         internal static Result<TResult> Func<TResult, T>(
-            TResult acc,
-            Result<T> value,
-            Func<TResult, T, TResult> aggrFunc) =>
-            value.Map(x => aggrFunc.ThrowIfDefault(nameof(aggrFunc))(acc, x));
-
-        internal static Result<TResult> Func<TResult, T>(
             Result<TResult> acc,
             Result<T> value,
             Func<TResult, T, TResult> aggrFunc) =>
@@ -79,14 +73,6 @@ namespace Resultful.Utils
 
 
         //Async for Result<T>
-        internal static Task<Result<TResult>> FuncAsync<TResult, T>(
-            TResult acc,
-            Result<T> value,
-            Func<TResult, T, Task<TResult>> aggrFunc) =>
-            value
-                .MapAsync(async x => await aggrFunc.ThrowIfDefault(nameof(aggrFunc))(acc, x)
-                    .ConfigureAwait(false));
-
         internal static Task<Result<TResult>> FuncAsync<TResult, T>(
             Result<TResult> acc,
             Result<T> value,
@@ -114,13 +100,6 @@ namespace Resultful.Utils
 
         //Normal for Result<T, TError>
         internal static Result<TResult, TError> Func<TResult, T, TError>(
-            TResult acc,
-            Result<T, TError> value,
-            Func<TResult, T, TResult> aggrFunc) =>
-            value.Map(x => aggrFunc.ThrowIfDefault(nameof(aggrFunc))(acc, x));
-
-
-        internal static Result<TResult, TError> Func<TResult, T, TError>(
             Result<TResult, TError> acc,
             Result<T, TError> value,
             Func<TResult, T, TResult> aggrFunc, Func<TError, TError, TError> mergeError) =>
@@ -142,13 +121,6 @@ namespace Resultful.Utils
             }, _ => Option<Result<TResult, TError>>.None);
 
         //Async for Result<T, TError>
-        internal static Task<Result<TResult, TError>> FuncAsync<TResult, T, TError>(
-            TResult acc,
-            Result<T, TError> value,
-            Func<TResult, T, Task<TResult>> aggrFunc) =>
-            value.MapAsync(async x => await aggrFunc.ThrowIfDefault(nameof(aggrFunc))(acc, x)
-                    .ConfigureAwait(false));
-
         internal static Task<Result<TResult, TError>> FuncAsync<TResult, T, TError>(
             Result<TResult, TError> acc,
             Result<T, TError> value,

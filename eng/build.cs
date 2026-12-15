@@ -116,10 +116,26 @@ Task("Test")
         foreach (var tfm in new[] { "net10.0", "net11.0" })
         {
             RunDotNet($"run --project {ConsumptionTests} --configuration {configuration} --no-build -f {tfm}");
-            RunDotNet($"run --project {ConsumptionTests} --configuration {configuration} --no-build -f {tfm} -- -culture tr-TR");
+            RunDotNet($"run --project {ConsumptionTests} --configuration {configuration} --no-build -f {tfm} -- --culture tr-TR");
             RunDotNet($"run --project {ExamplesTests} --configuration {configuration} --no-build -f {tfm}");
             RunDotNet($"run --project {RegressionTests} --configuration {configuration} --no-build -f {tfm}");
         }
+    });
+
+// Each suite's own floor for line and branch coverage of src/Resultful, on net10.0, checked by coverlet's threshold.
+// Coverage rewrites the Resultful.dll the suite loads, so PackageSourceTests (which compares its bytes with the
+// built one) is left to the Test runs.
+Task("Coverage")
+    .IsDependentOn("Build")
+    .Does(() =>
+    {
+        var results = System.IO.Path.GetFullPath("TestResults/coverage");
+        void Covered(string project, string name, int floor, string filter = "") =>
+            RunDotNet($"run --project {project} --configuration {configuration} --no-build -f net10.0 -- {filter}" +
+                $" --coverlet --coverlet-include \"[Resultful]*\" --coverlet-output-format cobertura --coverlet-file-prefix {name}" +
+                $" --coverlet-threshold {floor} --coverlet-threshold-type line,branch --results-directory \"{results}\"");
+
+        Covered(ConsumptionTests, "consumption", 100, "--filter-not-class Resultful.Consumption.PackageSourceTests");
     });
 
 Task("Pack")
@@ -217,6 +233,7 @@ Task("CompatUpgrade")
 Task("CI")
     .IsDependentOn("Format")
     .IsDependentOn("Test")
+    .IsDependentOn("Coverage")
     .IsDependentOn("TestPacked");
 
 // Release targets, run by .github/workflows/release.yml in its read-only jobs (decision 22):

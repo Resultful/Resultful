@@ -33,7 +33,16 @@ public sealed class NullabilityTests
         Assert.Same(Unit.Value, fromNullUnit.Match(u => u, _ => null!));
         VoidResult<TestError> fromNullUnitTyped = (Unit?)null;
         Assert.Same(Unit.Value, fromNullUnitTyped.Match(u => u, _ => null!));
+
+        // ToOption makes None from null and an option with the value from anything else.
+        static string Show<T>(Option<T> option) => option.Match(v => $"some:{v}", _ => "none");
+        Assert.Equal(("none", "some:x", "some:0"), (Show(((string?)null).ToOption()), Show("x".ToOption()), Show(0.ToOption())));
     }
+
+    // The Task extensions check the task itself before awaiting it.
+    [Fact]
+    public Task Task_extensions_reject_a_null_task() =>
+        Assert.ThrowsAsync<ArgumentNullException>(() => ((Task<int>)null!).Some());
 
     [Fact]
     public void Members_left_non_nullable_do_not_accept_null()
