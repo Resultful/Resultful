@@ -15,10 +15,10 @@ public sealed class NullabilityTests
     public void Fail_overloads_annotated_nullable_treat_null_as_no_errors()
     {
         Assert.Empty(Result.Fail<int, TestError>((IEnumerable<TestError>?)null).Match(_ => [new TestError("ok")], e => e));
-        Assert.Empty(Result.Fail<int, TestError>((TestError[]?)null).Match(_ => [new TestError("ok")], e => e));
+        Assert.Empty(Result.Fail<int, TestError>(null).Match(_ => [new TestError("ok")], e => e));
         Assert.Empty(Result.Fail<TestError>((TestError[]?)null).Match(_ => [new TestError("ok")], e => e));
         Assert.Empty(Result.Fail((IEnumerable<string>?)null).Errors());
-        Assert.Empty(Result.Fail((string[]?)null).Errors());
+        Assert.Empty(Result.Fail(null).Errors());
     }
 
     [Fact]

@@ -148,8 +148,8 @@ public sealed class PropertyLawTests
 
     private static void AssertEqual<T>(Result<T> a, Result<T> b)
     {
-        var aRep = a.Match(v => (true, (object?)v, string.Empty), e => (false, (object?)null, string.Join("|", e)));
-        var bRep = b.Match(v => (true, (object?)v, string.Empty), e => (false, (object?)null, string.Join("|", e)));
+        var aRep = a.Match(v => (true, v, string.Empty), e => (false, (object?)null, string.Join("|", e)));
+        var bRep = b.Match(v => (true, v, string.Empty), e => (false, (object?)null, string.Join("|", e)));
         Assert.Equal(aRep, bRep);
     }
 }

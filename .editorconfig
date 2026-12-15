@@ -27,6 +27,19 @@ tab_width = 4
 indent_style = space
 tab_width = 4
 
+# Unnecessary code fails the build (EnforceCodeStyleInBuild in Directory.Build.props), not just fades in the IDE.
+dotnet_diagnostic.IDE0004.severity = error # redundant cast
+dotnet_diagnostic.IDE0035.severity = error # unreachable code
+dotnet_diagnostic.IDE0051.severity = error # unused private member
+dotnet_diagnostic.IDE0052.severity = error # private member never read
+dotnet_diagnostic.IDE0059.severity = error # value assigned but never used
+dotnet_diagnostic.IDE0060.severity = error # unused parameter
+dotnet_code_quality_unused_parameters = non_public # public signatures (operators, shipped API) keep theirs
+dotnet_diagnostic.IDE0079.severity = error # unnecessary suppression
+dotnet_diagnostic.IDE0080.severity = error # unnecessary suppression operator
+dotnet_diagnostic.IDE0100.severity = error # unnecessary equality with true/false
+dotnet_diagnostic.IDE0110.severity = error # unnecessary discard
+
 [*.linq]
 indent_style = space
 tab_width = 4

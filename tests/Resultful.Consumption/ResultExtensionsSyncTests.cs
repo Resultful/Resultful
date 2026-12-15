@@ -165,8 +165,10 @@ public sealed class ResultExtensionsSyncTests
         Assert.True(Result.Sequence(() => Result.Ok(), () => Result.Ok()).Match(_ => true, _ => false));
         Assert.True(Result.Sequence(() => Result.Ok<TestError>(), () => Result.Ok<TestError>()).Match(_ => true, _ => false));
 
-        // Direct IPlus.Plus call
-        Assert.Equal("a; b", ((IPlus<TestError, TestError>)new TestError("a")).Plus(new TestError("b")).Message);
+        // Direct IPlus.Plus call, through the interface
+        Assert.Equal("a; b", ViaInterface(new TestError("a"), new TestError("b")).Message);
+
+        static TResult ViaInterface<T, TResult>(IPlus<T, TResult> plus, T item) => plus.Plus(item);
     }
 
     // Failure paths and mixed inputs. These pin what 0.2 does today, including the parts 0.3 changes.

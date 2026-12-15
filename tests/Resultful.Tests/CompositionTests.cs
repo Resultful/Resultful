@@ -133,7 +133,7 @@ namespace Resultful.Tests
                 .Then(x => (x * 2).Ok<int, Error>())
                 .Check(x => Step(4, true));
 
-            result.Match(_ => (Error?)null, e => e).Should().Be(new Error("step 2"));
+            result.Match<Error?>(_ => null, e => e).Should().Be(new Error("step 2"));
             steps.Should().Equal(1, 2);
         }
 
@@ -203,7 +203,7 @@ namespace Resultful.Tests
             var result = await Result.SequenceAsync<Error>(() => Step(1, true), () => Step(2, false), () => Step(3, true))
                 .ThenAsync(async () => { await Task.Yield(); return 1.Ok<int, Error>(); });
 
-            result.Match(_ => (Error?)null, e => e).Should().Be(new Error("step 2"));
+            result.Match<Error?>(_ => null, e => e).Should().Be(new Error("step 2"));
             ran.Should().Equal(1, 2);
         }
 
@@ -213,7 +213,7 @@ namespace Resultful.Tests
         public void NullSteps_Throw()
         {
             FluentActions.Invoking(() => Result.Sequence(Validate, null!)).Should().Throw<ArgumentNullException>();
-            FluentActions.Invoking(() => Result.Sequence((Func<VoidResult>[])null!)).Should().Throw<ArgumentNullException>();
+            FluentActions.Invoking(() => Result.Sequence(null!)).Should().Throw<ArgumentNullException>();
             FluentActions.Invoking(() => 1.Ok().Check(null!)).Should().Throw<ArgumentNullException>().WithParameterName("checks");
             FluentActions.Awaiting(() => Result.SequenceAsync(null!)).Should().ThrowAsync<ArgumentNullException>();
         }
