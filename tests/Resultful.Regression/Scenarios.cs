@@ -1,6 +1,6 @@
-using System.Reflection;
+using Resultful.Examples;
 
-namespace Resultful.Examples;
+namespace Resultful.Regression;
 
 public enum PricingStyle
 {
@@ -25,7 +25,7 @@ public sealed record Scenario(string Id, string Title, string Expected, Func<Can
 }
 
 /// <summary>
-/// The baseline scenarios. Each prints one line, "ID: outcome": <c>ok:value</c> is a success, <c>err:code</c> a
+/// The regression suite: 0.2's behaviour pinned on the example shop's domain, hazards and gaps included. Each scenario prints one line, "ID: outcome": <c>ok:value</c> is a success, <c>err:code</c> a
 /// failure, <c>|</c> separates the cases a scenario tries, and <c>n/a:</c> marks what 0.2 can't do. S01–S19 and
 /// N01–N05 (the hazards) are #94's IDs; B01–B05 cover 0.2 features the 0.3 shop doesn't use.
 /// The scenarios are in Scenarios.Open.cs and Scenarios.Closed.cs (one per style) and Scenarios.Shared.cs.
@@ -64,14 +64,6 @@ public static partial class Scenarios
         {
             return $"throws:{ex.GetType().Name}";
         }
-    }
-
-    /// <summary>Which Resultful build ran: the informational version and where the assembly was loaded from.</summary>
-    public static string Build()
-    {
-        var assembly = typeof(Result).Assembly;
-        var version = assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion ?? "unknown";
-        return $"Resultful {version} from {assembly.Location}";
     }
 
     // The outcome formats every scenario shares.

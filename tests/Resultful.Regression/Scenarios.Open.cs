@@ -1,4 +1,5 @@
-namespace Resultful.Examples;
+using Resultful.Examples;
+namespace Resultful.Regression;
 
 // The scenarios in the Result<T> style (OpenPricing). The errors are strings, so a failure only carries its code.
 public static partial class Scenarios

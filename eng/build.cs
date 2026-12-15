@@ -22,6 +22,7 @@ const string CoreProject = "src/Resultful/Resultful.csproj";
 const string UnitTests = "tests/Resultful.Tests/Resultful.Tests.csproj";
 const string ConsumptionTests = "tests/Resultful.Consumption/Resultful.Consumption.csproj";
 const string ExamplesTests = "tests/Resultful.Examples.Tests/Resultful.Examples.Tests.csproj";
+const string RegressionTests = "tests/Resultful.Regression/Resultful.Regression.csproj";
 var ArtifactsDir = Argument("artifacts", "artifacts"); // the release workflow packs into artifacts/<package key>
 
 void RunDotNet(string args)
@@ -117,6 +118,7 @@ Task("Test")
             RunDotNet($"run --project {ConsumptionTests} --configuration {configuration} --no-build -f {tfm}");
             RunDotNet($"run --project {ConsumptionTests} --configuration {configuration} --no-build -f {tfm} -- -culture tr-TR");
             RunDotNet($"run --project {ExamplesTests} --configuration {configuration} --no-build -f {tfm}");
+            RunDotNet($"run --project {RegressionTests} --configuration {configuration} --no-build -f {tfm}");
         }
     });
 

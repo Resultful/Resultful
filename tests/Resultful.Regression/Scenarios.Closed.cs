@@ -1,4 +1,5 @@
-namespace Resultful.Examples;
+using Resultful.Examples;
+namespace Resultful.Regression;
 
 // The scenarios in the Result<T, ShopError> style (ClosedPricing). The same IDs as Scenarios.Open.cs; a failure keeps
 // its leaf, so S08 can describe it.

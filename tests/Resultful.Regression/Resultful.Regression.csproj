@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    The 0.2 regression suite: each scenario pins one behaviour of 0.2 (hazards and gaps included) on the example
+    shop's domain. S01–S19 and N01–N05 are the IDs of stack B's 0.3 shop (#94), so the two suites compare line by line.
+    Pass -p:ResultfulPackageVersion=<version> (e.g. 0.2.0-beta08) to run it against that package from nuget.org.
+  -->
+  <PropertyGroup>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <!-- The test types are public for xunit. -->
+    <NoWarn>$(NoWarn);CA1515;CA2007</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\samples\Resultful.Examples\Resultful.Examples.csproj" />
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <Using Include="Xunit" />
+    <AssemblyMetadata Include="ResultfulPackageVersion" Value="$(ResultfulPackageVersion)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+</Project>

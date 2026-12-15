@@ -15,6 +15,7 @@
     <File Path="tests/Directory.Build.props" />
     <Project Path="tests/Resultful.Consumption/Resultful.Consumption.csproj" />
     <Project Path="tests/Resultful.Examples.Tests/Resultful.Examples.Tests.csproj" />
+    <Project Path="tests/Resultful.Regression/Resultful.Regression.csproj" />
     <Project Path="tests/Resultful.Tests/Resultful.Tests.csproj" />
   </Folder>
   <Folder Name="/samples/">

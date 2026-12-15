@@ -1,7 +1,8 @@
 using System.Text.Json;
+using Resultful.Examples;
 using Resultful.LINQ;
 
-namespace Resultful.Examples;
+namespace Resultful.Regression;
 
 // The scenarios that don't depend on the pricing style, then what #94 shows that 0.2 can't express.
 public static partial class Scenarios
