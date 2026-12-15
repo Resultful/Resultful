@@ -1,11 +1,23 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
+  <!--
+    The 0.2 baseline shop: the scenarios and routes of stack B's samples/Resultful.Shop (#94), written with 0.2's API.
+    By default it builds against src/Resultful. Pass -p:ResultfulPackageVersion=<version> (e.g. 0.2.0-beta08) to
+    build against that package from nuget.org instead; the `scenarios` argument prints which build ran.
+  -->
   <PropertyGroup>
-    <TargetFramework>net10.0</TargetFramework>
+    <TargetFrameworks>net10.0;net11.0</TargetFrameworks>
+    <OutputType>Exe</OutputType>
+    <!-- A sample's types are public so the tests can drive them. -->
+    <NoWarn>$(NoWarn);CA1515;CA2007</NoWarn>
   </PropertyGroup>
 
-  <ItemGroup>
+  <ItemGroup Condition="'$(ResultfulPackageVersion)' == ''">
     <ProjectReference Include="..\..\src\Resultful\Resultful.csproj" />
+  </ItemGroup>
+
+  <ItemGroup Condition="'$(ResultfulPackageVersion)' != ''">
+    <PackageReference Include="Resultful" VersionOverride="$(ResultfulPackageVersion)" />
   </ItemGroup>
 
 </Project>
