@@ -57,20 +57,7 @@ public static partial class Scenarios
             return Show(zero);
         }),
 
-        // 0.2 features the 0.3 shop doesn't use.
-        Scenario.Of("B01", "query syntax over the chain", "linq:ok:10.00|err:sku.unknown",
-            () => $"linq:{Show(Query("SKU-00001", "4"))}|{Show(Query("SKU-99999", "4"))}"),
-
-        Scenario.Of("B02", "Check adds a rule without changing the value", "check:ok:4|err:qty.max", () =>
-        {
-            Result<int, ShopError> Capped(string qty) =>
-                new ClosedPricing().ParseQty(qty).Check(q => q <= 100 ? Result.Ok<ShopError>() : new InvalidField("qty", "max"));
-            return $"check:{Capped("4").Match(q => $"ok:{q}", Err)}|{Capped("500").Match(q => $"ok:{q}", Err)}";
-        }),
-
-        Scenario.Of("B03", "Unroll totals a cart and keeps every line's failure", "cart:ok:30.00|err:sku.unknown,price.limit",
-            () => $"cart:{Cart(("SKU-00001", "4"), ("SKU-00002", "2"))}|{Cart(("SKU-99999", "1"), ("SKU-00002", "200"))}"),
-
+        // 0.2 features the 0.3 shop doesn't use (the rest are in each style's file and Scenarios.Fulfilment.cs).
         Scenario.Of("B04", "Tee: one side effect inside the pipeline, skipped on failure", "tee:ok:10.00,err:sku.unknown audit:SKU-00001x4", () =>
         {
             var audit = new List<string>();
@@ -110,21 +97,6 @@ public static partial class Scenarios
 
     // One quote per kind of failure: an unknown SKU, a bad quantity, a total over the limit.
     private static readonly (string Sku, string Qty)[] FailingQuotes = [("SKU-99999", "4"), ("SKU-00001", "x"), ("SKU-00002", "200")];
-
-    private static Result<decimal, ShopError> Query(string sku, string qty)
-    {
-        var pricing = new ClosedPricing();
-        return from q in pricing.ParseQty(qty)
-               from line in pricing.ToLine(sku, q)
-               from total in pricing.Price(line)
-               select total;
-    }
-
-    private static string Cart(params (string Sku, string Qty)[] lines) =>
-        lines.Select(l => new ClosedPricing().Place(l.Sku, l.Qty).MapError(e => e.Code()))
-            .Unroll((a, b) => $"{a},{b}")
-            .Map(totals => totals.Sum())
-            .Match(v => $"ok:{Catalog.Money(v)}", e => $"err:{e}");
 
     // 0.2 has no Value: the nearest read is ReturnOrFail, where the caller builds the exception.
     private static string ReadValue(Func<decimal> read)

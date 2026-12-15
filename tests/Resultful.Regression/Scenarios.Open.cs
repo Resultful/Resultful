@@ -1,4 +1,6 @@
 using Resultful.Examples;
+using Resultful.LINQ;
+
 namespace Resultful.Regression;
 
 // The scenarios in the Result<T> style (OpenPricing). The errors are strings, so a failure only carries its code.
@@ -43,6 +45,117 @@ public static partial class Scenarios
         {
             var pricing = new OpenPricing();
             return $"back:{Show(JsonRoundTrip(pricing.Place("SKU-00001", "4")))}|{Show(JsonRoundTrip(pricing.Place("SKU-99999", "4")))}";
+        }),
+
+        // 0.2 features the 0.3 shop doesn't use, in this style.
+        Scenario.Of("B01", "query syntax over the chain", "linq:ok:10.00|err:sku.unknown", () =>
+        {
+            Result<decimal> Query(string sku, string qty)
+            {
+                var pricing = new OpenPricing();
+                return from q in pricing.ParseQty(qty)
+                       from line in pricing.ToLine(sku, q)
+                       from total in pricing.Price(line)
+                       select total;
+            }
+
+            return $"linq:{Show(Query("SKU-00001", "4"))}|{Show(Query("SKU-99999", "4"))}";
+        }),
+
+        Scenario.Of("B02", "Check adds a rule without changing the value", "check:ok:4|err:qty.max", () =>
+        {
+            Result<int> Capped(string qty) =>
+                new OpenPricing().ParseQty(qty).Check(q => q <= 100 ? Result.Ok() : Result.Fail("qty.max"));
+            return $"check:{Capped("4").Match(q => $"ok:{q}", Err)}|{Capped("500").Match(q => $"ok:{q}", Err)}";
+        }),
+
+        Scenario.Of("B03", "Unroll totals a cart and keeps every line's failure", "cart:ok:30.00|err:sku.unknown,price.limit", () =>
+        {
+            string Cart(params (string Sku, string Qty)[] lines) =>
+                Show(from totals in lines.Select(l => new OpenPricing().Place(l.Sku, l.Qty)).Unroll() select totals.Sum());
+            return $"cart:{Cart(("SKU-00001", "4"), ("SKU-00002", "2"))}|{Cart(("SKU-99999", "1"), ("SKU-00002", "200"))}";
+        }),
+
+        Scenario.Of("B06", "reserving stock: a VoidResult per line, combined", "each:ok,sku.unknown,qty.stock first:sku.unknown all:sku.unknown,qty.stock plus:qty.stock then:sku.unknown", () =>
+        {
+            VoidResult[] lines = [ReserveOpen("SKU-00001", 4), ReserveOpen("SKU-99999", 1), ReserveOpen("SKU-00002", 5)];
+            var each = string.Join(',', lines.Select(Codes));
+            var first = Codes(lines.ReduceUntil());
+            var all = Codes(lines.Reduce());
+            var plus = Codes(lines[0].Plus(lines[2]));
+            var then = Codes(lines[0].Then(() => lines[1], () => lines[2]));
+            return $"each:{each} first:{first} all:{all} plus:{plus} then:{then}";
+        }),
+
+        Scenario.Of("B07", "a reservation becomes the order line", "line:ok:10.00|err:qty.stock as:held tagged:stock:qty.stock both:qty.stock", () =>
+        {
+            string Line(string sku, int qty) => ReserveOpen(sku, qty)
+                .BindValue(_ => OpenPricing.Lookup(sku))
+                .Map(p => p.Price * qty)
+                .Match(v => $"ok:{Catalog.Money(v)}", Err);
+
+            var asText = ReserveOpen("SKU-00001", 1).Map("held").Match(v => v, Err);
+            var tagged = Codes(ReserveOpen("SKU-00002", 5).MapError(e => e.Select(code => $"stock:{code}")));
+            var both = Codes(ReserveOpen("SKU-00001", 1).Bind(_ => ReserveOpen("SKU-00002", 5)));
+            return $"line:{Line("SKU-00001", 4)}|{Line("SKU-00002", 5)} as:{asText} tagged:{tagged} both:{both}";
+        }),
+
+        Scenario.Of("B08", "checkout, async: price, add VAT, charge, send the receipt", "checkout:ok:R-12.00|err:card.declined|err:sku.unknown quoted:2 quotes:ok:10.00|err:quote.manual|err:sku.unknown cached:SKU-00001=10.00 rejected:1", async ct =>
+        {
+            var quoted = 0;
+            var rejected = 0;
+            async Task<string> Checkout(string sku, string qty)
+            {
+                var priced = await new OpenPricing().PlaceAsync(sku, qty, ct)
+                    .Tee(_ => quoted++)
+                    .Check(total => total > 0m ? Result.Ok() : Result.Fail("price.zero"))
+                    .Map(total => total * 1.2m);
+                var charged = await priced.CheckAsync(ChargeOpenAsync);
+                var receipt = await charged.MapAsync(ReceiptAsync);
+                return await receipt.MatchAsync(r => Task.FromResult($"ok:{r}"), e => Task.FromResult(Err(e)));
+            }
+
+            // The quote API: quotes the catalog rejects are logged; big ones go to a person; the rest are cached.
+            var cached = new List<string>();
+            Task<string> Quote(string sku, string qty) => new OpenPricing().PlaceAsync(sku, qty, ct)
+                .TeeErrorAsync(async _ => { await Task.Yield(); rejected++; })
+                .Bind(total => total <= 500m ? total.Ok() : "quote.manual")
+                .TeeAsync(async total => { await Task.Yield(); cached.Add($"{sku}={Catalog.Money(total)}"); })
+                .Match(v => $"ok:{Catalog.Money(v)}", Err);
+
+            var outcomes = new List<string>();
+            foreach (var (sku, qty) in new[] { ("SKU-00001", "4"), ("SKU-00001", "30"), ("SKU-99999", "1") })
+                outcomes.Add(await Checkout(sku, qty));
+            var quotes = $"{await Quote("SKU-00001", "4")}|{await Quote("SKU-00002", "60")}|{await Quote("SKU-99999", "1")}";
+            return $"checkout:{string.Join('|', outcomes)} quoted:{quoted} quotes:{quotes} cached:{string.Join(',', cached)} rejected:{rejected}";
+        }),
+
+        Scenario.Of("B09", "what a handler does with a quote", "price:10.00|0.00 recent:SKU-00001 audit:ok|sku.unknown then:ok:9.00 viewed:SKU-00001", () =>
+        {
+            var pricing = new OpenPricing();
+            Result<decimal> good = pricing.Place("SKU-00001", "4"), bad = pricing.Place("SKU-99999", "4");
+            var price = $"{Catalog.Money(good.ReturnOrValue(_ => 0m))}|{Catalog.Money(bad.ReturnOrValue(_ => 0m))}";
+            var recent = string.Join(',', new[] { ("SKU-00001", good), ("SKU-99999", bad) }
+                .Select(q => q.Item2.DiscardError().Map(_ => q.Item1)).Unroll().Or([]));
+            var audit = $"{Codes(good.DiscardValue())}|{Codes(bad.DiscardValue())}";
+            var then = Show(good.Then(total => (total * 0.9m).Ok(), total => total >= 1m ? total.Ok() : "price.min"));
+            var viewed = new List<string>();
+            OpenPricing.Lookup("SKU-00001").Tee(p => viewed.Add(p.Sku));
+            return $"price:{price} recent:{recent} audit:{audit} then:{then} viewed:{string.Join(',', viewed)}";
+        }),
+
+        Scenario.Of("B12", "basket totals over priced lines", "sum:40.00 until:sku.unknown fold:40.00|sku.unknown,price.limit folduntil:sku.unknown reduce:40.00", () =>
+        {
+            var pricing = new OpenPricing();
+            Result<decimal>[] good = [pricing.Place("SKU-00001", "4"), pricing.Place("SKU-00002", "3")];
+            Result<decimal>[] bad = [pricing.Place("SKU-00001", "4"), pricing.Place("SKU-99999", "1"), pricing.Place("SKU-00002", "200")];
+            string S(Result<decimal> r) => r.Match(Catalog.Money, e => string.Join(',', e));
+            var sum = S(from totals in good.UnrollUntil() select totals.Sum());
+            var until = bad.UnrollUntil().Match(_ => "ok", e => string.Join(',', e));
+            var fold = $"{S(good.Fold(0m, (decimal a, decimal b) => a + b))}|{S(bad.Fold(0m, (decimal a, decimal b) => a + b))}";
+            var foldUntil = S(bad.FoldUntil(0m, (decimal a, decimal b) => a + b));
+            var reduce = S(good.Reduce((decimal a, decimal b) => a + b));
+            return $"sum:{sum} until:{until} fold:{fold} folduntil:{foldUntil} reduce:{reduce}";
         }),
 
         Scenario.Of("N03", "reading the value of a failure", "n/a:no Value; ReturnOrFail throws the caller's InvalidOperationException", () =>
