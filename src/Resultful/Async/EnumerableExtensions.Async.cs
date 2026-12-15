@@ -78,7 +78,7 @@ namespace Resultful
         {
             using (var enumerator = values.ThrowIfDefault(nameof(values)).GetEnumerator())
             {
-                return await InternalList.FoldInternalAsync(enumerator, seed, aggrFunc);
+                return await InternalList.FoldInternalAsync(enumerator, seed, aggrFunc.ThrowIfDefault(nameof(aggrFunc))).ConfigureAwait(false);
             }
         }
 
@@ -92,7 +92,7 @@ namespace Resultful
         public static async Task<TResult> FoldUntilAsync<TResult, T>(this IEnumerable<T> values, Task<TResult> seed,
             Func<TResult, T, Task<Option<TResult>>> aggrFunc)
         {
-            var finalSeed = await seed.ConfigureAwait(false);
+            var finalSeed = await seed.ThrowIfDefault(nameof(seed)).ConfigureAwait(false);
             return await FoldUntilAsync(values.ThrowIfDefault(nameof(values)), finalSeed, aggrFunc)
                 .ConfigureAwait(false);
         }
@@ -108,7 +108,7 @@ namespace Resultful
         {
             using (var enumerator = values.ThrowIfDefault(nameof(values)).GetEnumerator())
             {
-                return await InternalList.FoldUntilInternalAsync(enumerator, seed, aggrFunc)
+                return await InternalList.FoldUntilInternalAsync(enumerator, seed, aggrFunc.ThrowIfDefault(nameof(aggrFunc)))
                     .ConfigureAwait(false);
             }
         }

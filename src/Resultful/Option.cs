@@ -84,18 +84,18 @@ namespace Resultful
         public Task<Option<TResult>> BindAsync<TResult>(Func<T, Task<Option<TResult>>> bindFunc)
             => Match(bindFunc.ThrowIfDefault(nameof(bindFunc)), none => Task.FromResult<Option<TResult>>(none));
 
-        /// <summary>If the option has a value, returns an option with the value <paramref name="bindFunc"/> gives for it. None stays None.</summary>
+        /// <summary>If the option has a value, returns an option with the value <paramref name="mapFunc"/> gives for it. None stays None.</summary>
         /// <typeparam name="TResult">The type of the new value.</typeparam>
-        /// <param name="bindFunc">Maps the value.</param>
-        public Option<TResult> Map<TResult>(Func<T, TResult> bindFunc)
-            => Match(value => bindFunc.ThrowIfDefault(nameof(bindFunc))(value).Some(), none => none);
+        /// <param name="mapFunc">Maps the value.</param>
+        public Option<TResult> Map<TResult>(Func<T, TResult> mapFunc)
+            => Match(value => mapFunc.ThrowIfDefault(nameof(mapFunc))(value).Some(), none => none);
 
-        /// <summary>If the option has a value, returns an option with the value <paramref name="bindFunc"/> gives for it. None stays None.</summary>
+        /// <summary>If the option has a value, returns an option with the value <paramref name="mapFunc"/> gives for it. None stays None.</summary>
         /// <typeparam name="TResult">The type of the new value.</typeparam>
-        /// <param name="bindFunc">Maps the value.</param>
-        public Task<Option<TResult>> MapAsync<TResult>(Func<T, Task<TResult>> bindFunc)
+        /// <param name="mapFunc">Maps the value.</param>
+        public Task<Option<TResult>> MapAsync<TResult>(Func<T, Task<TResult>> mapFunc)
             => Match(
-                async item2 => (await bindFunc.ThrowIfDefault(nameof(bindFunc))(item2).ConfigureAwait(false)).Some(),
+                async item2 => (await mapFunc.ThrowIfDefault(nameof(mapFunc))(item2).ConfigureAwait(false)).Some(),
                 none => Task.FromResult<Option<TResult>>(none));
 
         /// <summary>Calls <paramref name="teeAction"/> with the value if there is one, and returns the option unchanged.</summary>
@@ -185,7 +185,7 @@ namespace Resultful
         public Task<T> OrAsync(Func<Task<T>> other)
             => Match(
                 Task.FromResult,
-                _ => other());
+                _ => other.ThrowIfDefault(nameof(other))());
 
         /// <summary>Returns a completed task holding the option if it has a value, otherwise <paramref name="other"/> itself.</summary>
         /// <param name="other">Returned as it is if the option is None. It is never awaited here, and it runs either way.</param>
@@ -203,8 +203,8 @@ namespace Resultful
 
         /// <summary>If the option has a value, casts it to <typeparamref name="TCast"/>. None stays None.</summary>
         /// <typeparam name="TCast">The type to cast the value to.</typeparam>
-        /// <remarks>Despite the name, this casts the value; an option has no error. Throws <see cref="System.InvalidCastException"/> if the value isn't a <typeparamref name="TCast"/>.</remarks>
-        public Option<TCast> CastError<TCast>() => Map(x => (TCast)(object)x!);
+        /// <remarks>Throws <see cref="System.InvalidCastException"/> if the value isn't a <typeparamref name="TCast"/>.</remarks>
+        public Option<TCast> Cast<TCast>() => Map(x => (TCast)(object)x!);
 
     }
 }

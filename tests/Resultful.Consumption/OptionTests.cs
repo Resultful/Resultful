@@ -25,7 +25,7 @@ public sealed class OptionTests
         Assert.Equal(20, (await some.MapAsync(x => Task.FromResult(x * 2))).Or(-1));
 
         Option<object> boxed = ((object)"hi").Some();
-        Assert.Equal("hi", boxed.CastError<string>().Or(""));
+        Assert.Equal("hi", boxed.Cast<string>().Or(""));
 
         Assert.Equal(15, some.Fold(5, (acc, x) => acc + x));
         Assert.Equal(15, await some.FoldAsync(5, (acc, x) => Task.FromResult(acc + x)));
@@ -107,13 +107,9 @@ public sealed class OptionTests
         Assert.Equal(15, (await taskOpt.FoldUntilAsync(5, (a, b) => Task.FromResult((a + b).Some()))).Or(-1));
 
         IEnumerable<Option<int>> items = [1.Some(), 2.Some(), 3.Some()];
-        Assert.Equal(6, items.Fold(0, (a, b) => a + b));
         Assert.Equal(6, items.Fold(0.Some(), (a, b) => a + b).Or(-1));
-        Assert.Equal(6, await items.FoldAsync(0, (a, b) => Task.FromResult(a + b)));
         Assert.Equal(6, (await items.FoldAsync(0.Some(), (a, b) => Task.FromResult(a + b))).Or(-1));
-        Assert.Equal(6, items.FoldUntil(0, (a, b) => (a + b).Some()));
         Assert.Equal(6, items.FoldUntil(0.Some(), (a, b) => (a + b).Some()).Or(-1));
-        Assert.Equal(6, await items.FoldUntilAsync(0, (a, b) => Task.FromResult((a + b).Some())));
         Assert.Equal(6, (await items.FoldUntilAsync(0.Some(), (a, b) => Task.FromResult((a + b).Some()))).Or(-1));
 
         // Reduce / ReduceAsync / ReduceUntil / TryReduce*
@@ -121,7 +117,21 @@ public sealed class OptionTests
         Assert.Equal(new AddableInt(5), new[] { new AddableInt(2).Some(), new AddableInt(3).Some() }.Reduce().Or(default(AddableInt)));
         Assert.Equal(6, (await items.ReduceAsync((a, b) => Task.FromResult(a + b))).Or(-1));
         Assert.Equal(6, items.ReduceUntil((a, b) => (a + b).Some()).Or(-1));
-        Assert.Equal(6, (await items.ReduceUntil((a, b) => Task.FromResult((a + b).Some()))).Or(-1));
+        Assert.Equal(6, (await items.ReduceUntilAsync((a, b) => Task.FromResult((a + b).Some()))).Or(-1));
+
+        // One None makes every sequence operation None, as one failure fails Result's; the folds still stop when aggrFunc says so.
+        IEnumerable<Option<int>> gappy3 = [1.Some(), Option<int>.None, 3.Some()];
+        Assert.Equal(
+            (true, true, true, true, true, true, true, true, 1),
+            (gappy3.Fold(0.Some(), (a, b) => a + b).Match(_ => false, _ => true),
+             (await gappy3.FoldAsync(0.Some(), (a, b) => Task.FromResult(a + b))).Match(_ => false, _ => true),
+             gappy3.FoldUntil(0.Some(), (a, b) => (a + b).Some()).Match(_ => false, _ => true),
+             (await gappy3.FoldUntilAsync(0.Some(), (a, b) => Task.FromResult((a + b).Some()))).Match(_ => false, _ => true),
+             gappy3.ReduceUntil((a, b) => (a + b).Some()).Match(_ => false, _ => true),
+             (await gappy3.ReduceUntilAsync((a, b) => Task.FromResult((a + b).Some()))).Match(_ => false, _ => true),
+             gappy3.TryReduceUntil((a, b) => (a + b).Some()).Match(_ => false, _ => true),
+             (await gappy3.TryReduceUntilAsync((a, b) => Task.FromResult((a + b).Some()))).Match(_ => false, _ => true),
+             items.FoldUntil(0.Some(), (a, b) => a + b > 2 ? Option<int>.None : (a + b).Some()).Or(-1)));
 
         Assert.Equal(6, items.TryReduce((a, b) => a + b).Or(-1));
         Assert.Equal(6, (await items.TryReduceAsync((a, b) => Task.FromResult(a + b))).Or(-1));
@@ -130,6 +140,11 @@ public sealed class OptionTests
 
         // Unroll / UnwrapAsync / WhenAll
         Assert.Equal([1, 2, 3], items.Unroll().Or([]).ToArray());
+        // Unroll is all or nothing, like Unroll over results; Values keeps what is there.
+        IEnumerable<Option<int>> gappy = [1.Some(), Option<int>.None, 3.Some()];
+        Assert.False(gappy.Unroll().Match(_ => true, _ => false));
+        Assert.Equal([1, 3], gappy.Values().ToArray());
+        Assert.Equal([], Array.Empty<Option<int>>().Unroll().Or([-1]).ToArray());
         Assert.Equal(42, (await Option.Some<Task<int>>(Task.FromResult(42)).UnwrapAsync()).Or(-1));
         IEnumerable<Option<Task<int>>> asyncOpts = [Option.Some<Task<int>>(Task.FromResult(1)), Option.Some<Task<int>>(Task.FromResult(2))];
         var allOpts = await asyncOpts.WhenAll();

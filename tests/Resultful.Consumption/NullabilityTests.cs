@@ -4,30 +4,34 @@ namespace Resultful.Consumption;
 
 /// <summary>
 /// Pins what each public member does with <c>null</c>, where its nullable annotation depends on it (the 0.2 nullable
-/// audit). The five <c>Fail</c> overloads that take a nullable list or array, and the <c>string[]</c> conversion to
-/// <c>VoidResult</c>, treat <c>null</c> as no errors; the <c>Unit</c> conversions give a success for <c>null</c>. That is
-/// why they are annotated <c>?</c>. The members next to them keep a non-nullable annotation, because a <c>null</c>
-/// there gives a broken result or throws.
+/// audit). A failure needs its errors, so every <c>Fail</c> overload and the <c>string[]</c> and <c>List</c>
+/// conversions to <c>VoidResult</c> reject a <c>null</c> list. The <c>Unit</c> conversions give a success for
+/// <c>null</c>, which is why they are annotated <c>?</c>.
 /// </summary>
 public sealed class NullabilityTests
 {
     [Fact]
-    public void Fail_overloads_annotated_nullable_treat_null_as_no_errors()
+    public void Fail_rejects_a_null_error_list()
     {
-        Assert.Empty(Result.Fail<int, TestError>((IEnumerable<TestError>?)null).Match(_ => [new TestError("ok")], e => e));
-        Assert.Empty(Result.Fail<int, TestError>(null).Match(_ => [new TestError("ok")], e => e));
-        Assert.Empty(Result.Fail<TestError>((TestError[]?)null).Match(_ => [new TestError("ok")], e => e));
-        Assert.Empty(Result.Fail((IEnumerable<string>?)null).Errors());
-        Assert.Empty(Result.Fail(null).Errors());
+        Assert.Equal(
+            ["errors", "errors", "errors", "errors", "errors", "value", "errors", "value", "value"],
+            new Func<object>[]
+            {
+                () => Result.Fail<int>((string[])null!),
+                () => Result.Fail<int>((IEnumerable<string>)null!),
+                () => Result.Fail<int, TestError>((IEnumerable<TestError>)null!),
+                () => Result.Fail<int, TestError>(null!),
+                () => Result.Fail<TestError>((TestError[])null!),
+                () => Result.Fail((IEnumerable<string>)null!),
+                () => Result.Fail(null!),
+                () => { VoidResult converted = (string[])null!; return converted; },
+                () => { VoidResult converted = (List<string>)null!; return converted; },
+            }.Select(make => Assert.Throws<ArgumentNullException>(make).ParamName));
     }
 
     [Fact]
     public void Conversions_annotated_nullable_handle_null()
     {
-        // The string[] conversion passes the array to Fail(params string[]?), so null is a failure with no errors.
-        VoidResult fromNullArray = (string[]?)null;
-        Assert.Empty(fromNullArray.Errors());
-
         // The Unit conversions ignore the Unit they are given, so null gives a success holding Unit.Value.
         VoidResult fromNullUnit = (Unit?)null;
         Assert.Same(Unit.Value, fromNullUnit.Match(u => u, _ => null!));
@@ -43,19 +47,4 @@ public sealed class NullabilityTests
     [Fact]
     public Task Task_extensions_reject_a_null_task() =>
         Assert.ThrowsAsync<ArgumentNullException>(() => ((Task<int>)null!).Some());
-
-    [Fact]
-    public void Members_left_non_nullable_do_not_accept_null()
-    {
-        // Result<T> keeps a null error list as is, so it is a failure whose errors are null.
-        Assert.Null(Result.Fail<int>((string[])null!).Match(_ => [], e => e));
-        Assert.Null(Result.Fail<int>((IEnumerable<string>)null!).Match(_ => [], e => e));
-
-        // The List<string> conversion to VoidResult copies the list, so a null list throws.
-        Assert.Throws<NullReferenceException>(() =>
-        {
-            VoidResult converted = (List<string>)null!;
-            return converted;
-        });
-    }
 }

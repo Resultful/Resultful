@@ -37,15 +37,16 @@ namespace Resultful
             => value.Match(_ => Result.Ok(), Result.Fail);
 
         /// <summary>Converts an array of messages to a failure with those errors.</summary>
-        /// <param name="value">The error messages. <c>null</c> is treated as no errors.</param>
-        public static implicit operator VoidResult(string[]? value)
-            => Result.Fail(value);
+        /// <param name="value">The error messages.</param>
+        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if the array is <c>null</c>.</remarks>
+        public static implicit operator VoidResult(string[] value)
+            => Result.Fail(value.ThrowIfDefault(nameof(value)));
 
         /// <summary>Converts a list of messages to a failure with those errors.</summary>
         /// <param name="value">The error messages. They are copied.</param>
-        /// <remarks>Throws <see cref="System.NullReferenceException"/> if the list is <c>null</c>.</remarks>
+        /// <remarks>Throws <see cref="System.ArgumentNullException"/> if the list is <c>null</c>.</remarks>
         public static implicit operator VoidResult(List<string> value)
-            => Result.Fail(value.ToArray());
+            => Result.Fail(value.ThrowIfDefault(nameof(value)).ToArray());
 
         /// <summary>Converts a message to a failure with that one error.</summary>
         /// <param name="value">The error message.</param>
@@ -58,13 +59,18 @@ namespace Resultful
             => value!.Ok(); // null is accepted: the conversion to VoidResult gives a success holding Unit.Value.
 
         //Local Methods
+        // A success always passes Unit.Value, even for a default value whose stored Unit is null.
+        private static Func<Unit, TResult> WithUnit<TResult>(Func<Unit, TResult> func) => _ => func(Unit.Value);
+
+        private static Action<Unit> WithUnit(Action<Unit> action) => _ => action(Unit.Value);
+
         /// <summary>Calls <paramref name="successfulFunc"/> with <see cref="Unit.Value"/> on success, or <paramref name="errorFunc"/> with the errors on failure, and returns what it returns.</summary>
         /// <typeparam name="TResult">The type both functions return.</typeparam>
         /// <param name="successfulFunc">Called on success.</param>
         /// <param name="errorFunc">Called with the errors on failure.</param>
         public TResult Match<TResult>(Func<Unit, TResult> successfulFunc, Func<IEnumerable<string>, TResult> errorFunc)
             => _value.Match(
-                successfulFunc.ThrowIfDefault(nameof(successfulFunc)),
+                WithUnit(successfulFunc.ThrowIfDefault(nameof(successfulFunc))),
                 errorFunc.ThrowIfDefault(nameof(errorFunc)));
 
         /// <summary>Calls <paramref name="successfulFunc"/> with <see cref="Unit.Value"/> on success, or <paramref name="errorFunc"/> with the errors on failure.</summary>
@@ -72,16 +78,15 @@ namespace Resultful
         /// <param name="errorFunc">Called with the errors on failure.</param>
         public void Switch(Action<Unit> successfulFunc, Action<IEnumerable<string>> errorFunc)
             => _value.Switch(
-                successfulFunc.ThrowIfDefault(nameof(successfulFunc)),
+                WithUnit(successfulFunc.ThrowIfDefault(nameof(successfulFunc))),
                 errorFunc.ThrowIfDefault(nameof(errorFunc)));
 
-        /// <summary>Calls <paramref name="successfulFunc"/> with <see cref="Unit.Value"/> on success, or <paramref name="errorFunc"/> with the errors on failure, and does not wait for the task it returns.</summary>
+        /// <summary>Calls <paramref name="successfulFunc"/> with <see cref="Unit.Value"/> on success, or <paramref name="errorFunc"/> with the errors on failure, and returns its task.</summary>
         /// <param name="successfulFunc">Called on success.</param>
         /// <param name="errorFunc">Called with the errors on failure.</param>
-        /// <remarks>The task is dropped, so the method returns before the work finishes and an exception the task throws is lost. To wait for it, use <c>MatchAsync</c> and await the task.</remarks>
-        public void SwitchAsync(Func<Unit, Task> successfulFunc, Func<IEnumerable<string>, Task> errorFunc)
+        public Task SwitchAsync(Func<Unit, Task> successfulFunc, Func<IEnumerable<string>, Task> errorFunc)
             => _value.Match(
-                successfulFunc.ThrowIfDefault(nameof(successfulFunc)),
+                WithUnit(successfulFunc.ThrowIfDefault(nameof(successfulFunc))),
                 errorFunc.ThrowIfDefault(nameof(errorFunc)));
 
         /// <summary>Calls <paramref name="successfulFunc"/> with <see cref="Unit.Value"/> on success, or <paramref name="errorFunc"/> with the errors on failure, and returns its task.</summary>
@@ -90,7 +95,7 @@ namespace Resultful
         /// <param name="errorFunc">Called with the errors on failure.</param>
         public Task<TResult> MatchAsync<TResult>(Func<Unit, Task<TResult>> successfulFunc, Func<IEnumerable<string>, Task<TResult>> errorFunc) =>
             _value.Match(
-                successfulFunc.ThrowIfDefault(nameof(successfulFunc)),
+                WithUnit(successfulFunc.ThrowIfDefault(nameof(successfulFunc))),
                 errorFunc.ThrowIfDefault(nameof(errorFunc)));
 
         /// <summary>Returns the result as a <c>OneOf</c>: <c>T0</c> is the <see cref="Unit"/> of a success, <c>T1</c> is the errors.</summary>
@@ -135,10 +140,10 @@ namespace Resultful
         /// <typeparam name="TError">The type of the error.</typeparam>
         /// <param name="errorMapFunc">Maps the errors.</param>
         /// <param name="mapFunc">Gives the new value.</param>
-        public Task<Result<TResult, TError>> Map2Async<TResult, TError>(Func<IEnumerable<string>, Task<TError>> errorMapFunc, Func<Task<TResult>> mapFunc)
+        public Task<Result<TResult, TError>> Map2Async<TResult, TError>(Func<IEnumerable<string>, Task<TError>> errorMapFunc, Func<Unit, Task<TResult>> mapFunc)
             => Match(
-                async success => (await mapFunc().ConfigureAwait(false)).Ok<TResult, TError>(),
-                async errors => (await errorMapFunc(errors).ConfigureAwait(false)).Fail<TResult, TError>());
+                async success => (await mapFunc.ThrowIfDefault(nameof(mapFunc))(success).ConfigureAwait(false)).Ok<TResult, TError>(),
+                async errors => (await errorMapFunc.ThrowIfDefault(nameof(errorMapFunc))(errors).ConfigureAwait(false)).Fail<TResult, TError>());
 
         /// <summary>On failure, returns the error <paramref name="errorMapFunc"/> gives for the errors. A success keeps its value and <paramref name="errorMapFunc"/> isn't called.</summary>
         /// <typeparam name="TErrorResult">The type of the new error.</typeparam>
@@ -152,7 +157,7 @@ namespace Resultful
         public Task<VoidResult<TErrorResult>> MapErrorAsync<TErrorResult>(Func<IEnumerable<string>, Task<TErrorResult>> errorMapFunc)
             => Match(
                 success => Task.FromResult(Result.Ok<TErrorResult>()),
-                async errors => (await errorMapFunc(errors).ConfigureAwait(false)).Fail());
+                async errors => (await errorMapFunc.ThrowIfDefault(nameof(errorMapFunc))(errors).ConfigureAwait(false)).Fail());
 
         /// <summary>On failure, returns the error <paramref name="errorMapFunc"/> gives for the errors. A success keeps its value and <paramref name="errorMapFunc"/> isn't called.</summary>
         /// <param name="errorMapFunc">Maps the errors.</param>
@@ -164,7 +169,7 @@ namespace Resultful
         public Task<VoidResult> MapErrorAsync(Func<IEnumerable<string>, Task<IEnumerable<string>>> errorMapFunc)
             => Match(
                 success => Task.FromResult(Result.Ok()),
-                async errors => (await errorMapFunc(errors).ConfigureAwait(false)).Fail());
+                async errors => (await errorMapFunc.ThrowIfDefault(nameof(errorMapFunc))(errors).ConfigureAwait(false)).Fail());
 
 
 

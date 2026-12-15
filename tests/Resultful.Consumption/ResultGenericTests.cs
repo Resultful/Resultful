@@ -65,10 +65,8 @@ public sealed class ResultGenericTests
         var switched = 0;
         ok.Switch(x => switched = x, _ => switched = -1);
         Assert.Equal(10, switched);
-        // Pinned hazard: the struct SwitchAsync returns void and drops the callback's Task, so it
-        // can't be awaited and a late exception is lost. Only the synchronous part is observable.
-        Assert.Equal(typeof(void), typeof(Result<int, TestError>).GetMethod(nameof(Result<int, TestError>.SwitchAsync))!.ReturnType);
-        ok.SwitchAsync(x => { switched = x + 1; return Task.CompletedTask; }, _ => { switched = -1; return Task.CompletedTask; });
+        // SwitchAsync returns the callback's task, so it can be awaited.
+        await ok.SwitchAsync(x => { switched = x + 1; return Task.CompletedTask; }, _ => { switched = -1; return Task.CompletedTask; });
         Assert.Equal(11, switched);
 
         // Tee / TeeAsync / TeeError / TeeErrorAsync

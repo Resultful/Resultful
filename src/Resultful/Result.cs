@@ -52,11 +52,10 @@ namespace Resultful
                 successfulFunc.ThrowIfDefault(nameof(successfulFunc)),
                 errorFunc.ThrowIfDefault(nameof(errorFunc)));
 
-        /// <summary>Calls <paramref name="successfulFunc"/> with the success value on success, or <paramref name="errorFunc"/> with the error on failure, and does not wait for the task it returns.</summary>
+        /// <summary>Calls <paramref name="successfulFunc"/> with the success value on success, or <paramref name="errorFunc"/> with the error on failure, and returns its task.</summary>
         /// <param name="successfulFunc">Called with the value on success.</param>
         /// <param name="errorFunc">Called with the error on failure.</param>
-        /// <remarks>The task is dropped, so the method returns before the work finishes and an exception the task throws is lost. To wait for it, use <c>MatchAsync</c> and await the task.</remarks>
-        public void SwitchAsync(Func<T, Task> successfulFunc, Func<TError, Task> errorFunc)
+        public Task SwitchAsync(Func<T, Task> successfulFunc, Func<TError, Task> errorFunc)
             => _value.Match(
                 successfulFunc.ThrowIfDefault(nameof(successfulFunc)),
                 errorFunc.ThrowIfDefault(nameof(errorFunc)));
@@ -139,8 +138,8 @@ namespace Resultful
         public Task<Result<TResult, TErrorResult>> Map2Async<TResult, TErrorResult>(
             Func<TError, Task<TErrorResult>> errorMapFunc, Func<T, Task<TResult>> mapFunc)
             => Match(
-                async success => (await mapFunc(success).ConfigureAwait(false)).Ok<TResult, TErrorResult>(),
-                async error => (await errorMapFunc(error).ConfigureAwait(false)).Fail<TResult, TErrorResult>());
+                async success => (await mapFunc.ThrowIfDefault(nameof(mapFunc))(success).ConfigureAwait(false)).Ok<TResult, TErrorResult>(),
+                async error => (await errorMapFunc.ThrowIfDefault(nameof(errorMapFunc))(error).ConfigureAwait(false)).Fail<TResult, TErrorResult>());
 
         /// <summary>Calls <paramref name="teeAction"/> with the value on success, and returns the result unchanged. Nothing is called on a failure.</summary>
         /// <param name="teeAction">Called with the value.</param>
@@ -174,7 +173,7 @@ namespace Resultful
         public async Task<Result<T, TError>> TeeErrorAsync(Func<TError, Task> asyncFunc)
             => await MapErrorAsync(async item =>
             {
-                await asyncFunc(item).ConfigureAwait(false);
+                await asyncFunc.ThrowIfDefault(nameof(asyncFunc))(item).ConfigureAwait(false);
                 return item;
             }).ConfigureAwait(false);
 
@@ -194,7 +193,7 @@ namespace Resultful
                 item => Task.FromResult(item.Some()),
                 async errors =>
                 {
-                    await errorAction.ThrowIfDefault(nameof(errorAction))(errors);
+                    await errorAction.ThrowIfDefault(nameof(errorAction))(errors).ConfigureAwait(false);
                     return Option<T>.None;
                 });
 

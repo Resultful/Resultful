@@ -31,7 +31,7 @@ public sealed class SurfaceTests
 
         // Options.
         "Option<T>.None", "Option<T>.Map", "Option<T>.Bind", "Option<T>.Or", "Option<T>.Match", "Option<T>.Fold",
-        "T.Some", "T.ToOption", "Option<T>.Plus", "IEnumerable<Option<T>>.Unroll",
+        "T.Some", "T.ToOption", "Option<T>.Plus", "IEnumerable<Option<T>>.Unroll", "IEnumerable<Option<T>>.Values",
 
         // Async pipelines on a Task<Result>.
         .. Both("Task<Result<T>>", "Task<Result<T, TError>>", "Map", "Bind", "Check", "Tee", "TeeAsync", "TeeErrorAsync", "Match"),

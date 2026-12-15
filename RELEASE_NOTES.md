@@ -1,5 +1,47 @@
 # Release notes
 
+## 0.2.0-beta09
+
+Breaking, before 0.2.0 is stable: one shape per operation ([decision 27](docs/decisions/0027-one-shape-per-operation.md)).
+The 0.2.0 notes below describe beta06's API; 0.2.0 now ships this one.
+
+### Changed
+
+- Option sequences are all or nothing, as result sequences are: one None item makes `Unroll`, `WhenAll`,
+  `ReduceUntil`, `ReduceUntilAsync`, `Fold`, `FoldAsync`, `FoldUntil` and `FoldUntilAsync` return None. They used
+  to skip Nones, or stop at one and keep what was combined. `Values()` gives the values that are there.
+- `Fold`, `FoldAsync`, `FoldUntil` and `FoldUntilAsync` over options with a plain seed are removed: they returned
+  `TResult` and couldn't say None. Write `values.Values().Fold(seed, f)`, or seed with `seed.Some()`.
+- The instance `SwitchAsync` on `Result<T>`, `Result<T, TError>`, `VoidResult` and `VoidResult<TError>` returns
+  the callback's `Task`, so it can be awaited and its exceptions aren't lost. It returned `void`.
+- Every `VoidResult` success callback gets `Unit.Value`, the zero value's included. A `default` `VoidResult` used
+  to pass `null`.
+- Every `Fail` overload, and the `string[]` and `List<string>` conversions to `VoidResult`, throw
+  `ArgumentNullException` for a `null` error list. Five of them treated `null` as no errors, and `Result.Fail<T>`
+  made a failure whose errors were `null`. A failure always says why.
+- `ReduceUntil` over no `VoidResult<TError>` items is a success, as over no `VoidResult` items. It threw.
+- Names say what they do: `Option<T>.CastError<TCast>()` is `Cast<TCast>()` (it casts the value) and
+  `VoidResult<TError>.Cast<TCast>()` is `CastError<TCast>()` (it casts the error). The async `ReduceUntil` over
+  options is `ReduceUntilAsync`. `Option.Map`'s parameter is `mapFunc`, and the value given to
+  `VoidResult` `Map`/`MapAsync` is `newValue`.
+- `Result.DiscardErrorAsync(Result<T, TError>, Func<TError, Task>)`, a second copy of the instance method, is
+  removed: call `result.DiscardErrorAsync(...)`.
+- Every public method checks its arguments for `null` (`ArgumentNullException`) and awaits with
+  `ConfigureAwait(false)`; CA1062 and CA2007 are no longer suppressed.
+- `Result<Task<T>>.Unwrap()` and `Result<Task>.Unwrap<T>()` are `UnwrapAsync()`, as in the closed style and on
+  `Option`.
+- `Map2Async` on `VoidResult`, `VoidResult<TError>` and their tasks takes `Func<Unit, Task<TResult>>`, like every
+  other success callback on them: write `_ => ...`.
+- `TryReduceAsync` over `Result<T, TError>` with a merge function takes `(mergeFunc, aggrFunc)`, as `Reduce` does.
+- A type parameter no argument used is gone from `Match`, `MatchAsync`, `Switch`, `SwitchAsync` and `ToOneOf` on
+  `Task<VoidResult>` and `Task<VoidResult<TError>>`, so callers no longer name it.
+
+### Added
+
+- `IEnumerable<Option<T>>.Values()`: the values that are there, Nones skipped.
+- `TryReduce` and `TryReduceUntil` over `Result<T>` and `Result<T, TError>`, the sync twins of `TryReduceAsync`
+  and `TryReduceUntilAsync`.
+
 ## 0.2.0
 
 0.2.0 is `0.2.0-beta06`'s API as a stable release. No public member was added or removed, and every method body

@@ -17,9 +17,9 @@ namespace Resultful
 
         /// <summary>Returns a failure holding <paramref name="errors"/>.</summary>
         /// <typeparam name="TError">The type of each error.</typeparam>
-        /// <param name="errors">The errors. <c>null</c> is treated as no errors.</param>
-        public static VoidResult<IEnumerable<TError>> Fail<TError>(params TError[]? errors)
-            => new VoidResult<IEnumerable<TError>>(errors ?? EmptyArray<TError>.Get);
+        /// <param name="errors">The errors. Throws <see cref="System.ArgumentNullException"/> if <c>null</c>.</param>
+        public static VoidResult<IEnumerable<TError>> Fail<TError>(params TError[] errors)
+            => new VoidResult<IEnumerable<TError>>(errors.ThrowIfDefault(nameof(errors)));
 
         /// <summary>Returns a success with no value.</summary>
         /// <typeparam name="TError">The type of the error.</typeparam>
@@ -28,14 +28,14 @@ namespace Resultful
 
         //Builder for VoidResult
         /// <summary>Returns a failure holding <paramref name="value"/>.</summary>
-        /// <param name="value">The errors. <c>null</c> is treated as no errors.</param>
-        public static VoidResult Fail(this IEnumerable<string>? value)
-            => new VoidResult(value ?? EmptyArray<string>.Get);
+        /// <param name="value">The errors. Throws <see cref="System.ArgumentNullException"/> if <c>null</c>.</param>
+        public static VoidResult Fail(this IEnumerable<string> value)
+            => new VoidResult(value.ThrowIfDefault(nameof(value)));
 
         /// <summary>Returns a failure holding <paramref name="errors"/>.</summary>
-        /// <param name="errors">The errors. <c>null</c> is treated as no errors.</param>
-        public static VoidResult Fail(params string[]? errors)
-            => new VoidResult(errors ?? EmptyArray<string>.Get);
+        /// <param name="errors">The errors. Throws <see cref="System.ArgumentNullException"/> if <c>null</c>.</param>
+        public static VoidResult Fail(params string[] errors)
+            => new VoidResult(errors.ThrowIfDefault(nameof(errors)));
 
         /// <summary>Returns a success with no value.</summary>
         public static VoidResult Ok()
@@ -99,16 +99,15 @@ namespace Resultful
         /// <summary>Returns a success if every result succeeds, otherwise stops after the first failure, which is returned. At most one more result is read.</summary>
         /// <typeparam name="TError">The type of the error.</typeparam>
         /// <param name="values">The results.</param>
-        /// <remarks>Throws <see cref="System.ArgumentException"/> if there are no items.</remarks>
         public static VoidResult<TError> ReduceUntil<TError>(this IEnumerable<VoidResult<TError>> values)
-            => values.ReduceUntil((acc, next) => acc.Match(_ => next.Some(), err => new None()));
+            => values.ThrowIfDefault(nameof(values))
+                .FoldUntil(Ok<TError>(), (acc, next) => acc.Match(_ => next.Some(), err => new None()));
 
         /// <summary>Returns a success if every result succeeds, otherwise stops after the first failure, which is returned. At most one more result is read.</summary>
         /// <typeparam name="TError">The type of the error.</typeparam>
         /// <param name="values">The results.</param>
-        /// <remarks>Throws <see cref="System.ArgumentException"/> if there are no items.</remarks>
         public static VoidResult<TError> ReduceUntil<TError>(params VoidResult<TError>[] values)
-            => values.ReduceUntil((acc, next) => acc.Match(_ => next.Some(), err => new None()));
+            => values.ReduceUntil();
 
         //Fold on VoidResult
         /// <summary>Returns a success if every result succeeds, otherwise a failure with the errors of every failed result, in order.</summary>
@@ -125,7 +124,7 @@ namespace Resultful
                 .FoldUntil(Ok(), (acc, next) => acc.Match(_ => next.Some(), err => new None()));
 
         //Flatten on VoidResult<TError>
-        /// <summary>Returns the inner result if the outer result is a success, or the outer error if it is a failure.</summary>
+        /// <summary>Returns a success if the outer result is a success, or the outer error, itself a result, if it is a failure.</summary>
         /// <typeparam name="TError">The type of the error.</typeparam>
         /// <param name="value">The result.</param>
         public static VoidResult<TError> Flatten<TError>(this VoidResult<VoidResult<TError>> value)

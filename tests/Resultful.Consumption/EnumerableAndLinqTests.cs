@@ -39,7 +39,7 @@ public sealed class EnumerableAndLinqTests
         Assert.False(noOptions.TryReduceUntil((a, b) => (a + b).Some()).Match(_ => true, _ => false));
 
         await Assert.ThrowsAsync<ArgumentException>(() => none.ReduceUntilAsync((a, b) => Task.FromResult((a + b).Some())));
-        await Assert.ThrowsAsync<ArgumentException>(() => noOptions.ReduceUntil((a, b) => Task.FromResult((a + b).Some())));
+        await Assert.ThrowsAsync<ArgumentException>(() => noOptions.ReduceUntilAsync((a, b) => Task.FromResult((a + b).Some())));
     }
 
     [Fact]

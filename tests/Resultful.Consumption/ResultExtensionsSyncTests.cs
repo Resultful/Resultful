@@ -270,6 +270,22 @@ public sealed class ResultExtensionsSyncTests
         Assert.Equal("a+b", gMixed.Reduce(Merge, Add).Error());
         Assert.Equal("a+b", gMixed.Unroll(Merge).Match(_ => "", e => e.Message));
 
+        // TryReduce is Reduce that gives None for no items instead of throwing; TryReduceUntil keeps the first failure.
+        IEnumerable<Result<int>> okNums = [1.Ok(), 2.Ok(), 3.Ok()];
+        IEnumerable<Result<int, TestError>> gOkNums = [1.Ok<int, TestError>(), 2.Ok<int, TestError>(), 3.Ok<int, TestError>()];
+        Assert.Equal(["a", "b", "c"], mixed.TryReduce(Add).Or(0.Ok()).Errors());
+        Assert.Equal(["a"], mixed.TryReduceUntil(Add).Or(0.Ok()).Errors());
+        Assert.Equal(
+            (6, 6, "a; b", "a+b", "a", true, true, true),
+            (okNums.TryReduce(Add).Or(0.Ok()).Match(v => v, _ => -1),
+             gOkNums.TryReduceUntil(Add).Or(0.Ok<int, TestError>()).Match(v => v, _ => -1),
+             gMixed.TryReduce(Add).Or(0.Ok<int, TestError>()).Error(),
+             gMixed.TryReduce(Merge, Add).Or(0.Ok<int, TestError>()).Error(),
+             gMixed.TryReduceUntil(Add).Or(0.Ok<int, TestError>()).Error(),
+             Array.Empty<Result<int>>().TryReduce(Add).Match(_ => false, _ => true),
+             Array.Empty<Result<int>>().TryReduceUntil(Add).Match(_ => false, _ => true),
+             Array.Empty<Result<int, TestError>>().TryReduce(Merge, Add).Match(_ => false, _ => true)));
+
         IEnumerable<Result<AddableInt, TestError>> gAddables =
             [new AddableInt(1).Ok<AddableInt, TestError>(), new TestError("a").Fail<AddableInt, TestError>(), new TestError("b").Fail<AddableInt, TestError>()];
         Assert.Equal("a; b", gAddables.Reduce().Error());
@@ -290,6 +306,9 @@ public sealed class ResultExtensionsSyncTests
         Assert.Equal("a; b", Result.Reduce(gVoids).Error());
         Assert.Equal("a", gVoids.ReduceUntil().Error());
         Assert.Equal("a", Result.ReduceUntil(gVoids).Error());
+        // With nothing to check, both VoidResult kinds succeed.
+        Assert.True(Array.Empty<VoidResult<TestError>>().ReduceUntil().Match(_ => true, _ => false));
+        Assert.True(Result.ReduceUntil(Array.Empty<VoidResult<TestError>>()).Match(_ => true, _ => false));
     }
 
     [Fact]

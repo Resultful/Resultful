@@ -410,15 +410,14 @@ namespace Resultful
         /// <summary>On success, awaits the task the result holds and returns its value as a success. A failure keeps the errors.</summary>
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="value">The result.</param>
-        public static Task<Result<T>> Unwrap<T>(this Result<Task<T>> value)
+        public static Task<Result<T>> UnwrapAsync<T>(this Result<Task<T>> value)
             => value.Match(
                 async item => (await item.ConfigureAwait(false)).Ok(),
                 errors => Task.FromResult(errors.Fail<T>()));
 
         /// <summary>On success, awaits the task the result holds and returns a success with no value. A failure keeps the errors.</summary>
-        /// <typeparam name="T">Not used. It can't be inferred, so the caller names it.</typeparam>
         /// <param name="value">The result.</param>
-        public static Task<VoidResult> Unwrap<T>(this Result<Task> value)
+        public static Task<VoidResult> UnwrapAsync(this Result<Task> value)
             => value.Match(
                 async item =>
                 {
@@ -426,21 +425,6 @@ namespace Resultful
                     return Ok();
                 },
                 errors => Task.FromResult(errors.Fail()));
-
-        //DiscardErrorAsync on Result<T, TError>
-        /// <summary>Converts to an option: the value on success, or None on failure, after calling <paramref name="errorAction"/> with the error.</summary>
-        /// <typeparam name="T">The type of the value.</typeparam>
-        /// <typeparam name="TError">The type of the error.</typeparam>
-        /// <param name="value">The result.</param>
-        /// <param name="errorAction">Called with the error before it is dropped.</param>
-        public static Task<Option<T>> DiscardErrorAsync<T, TError>(this Result<T, TError> value, Func<TError, Task> errorAction)
-            => value.Match(
-                item => Task.FromResult(item.Some()),
-                async errors =>
-                {
-                    await errorAction.ThrowIfDefault(nameof(errorAction))(errors);
-                    return Option<T>.None;
-                });
 
         /// <summary>Awaits <paramref name="value"/>, then converts to an option: the value on success, or None on failure, after calling <paramref name="errorAction"/> with the error.</summary>
         /// <typeparam name="T">The type of the value.</typeparam>
@@ -593,7 +577,7 @@ namespace Resultful
         public static async Task<Result<TResult>> FoldAsync<TResult, T>(this IEnumerable<Result<T>> values,
             Task<Result<TResult>> seed, Func<TResult, T, Task<TResult>> aggrFunc)
         {
-            var seedVal = await seed.ConfigureAwait(false);
+            var seedVal = await seed.ThrowIfDefault(nameof(seed)).ConfigureAwait(false);
             return await FoldAsync(values, seedVal, aggrFunc).ConfigureAwait(false);
         }
 
@@ -651,7 +635,7 @@ namespace Resultful
         public static async Task<Result<TResult>> FoldUntilAsync<TResult, T>(this IEnumerable<Result<T>> values,
             Task<Result<TResult>> seed, Func<TResult, T, Task<TResult>> aggrFunc)
         {
-            var seedValue = await seed.ConfigureAwait(false);
+            var seedValue = await seed.ThrowIfDefault(nameof(seed)).ConfigureAwait(false);
             return await values.FoldUntilAsync(seedValue, aggrFunc)
                 .ConfigureAwait(false);
         }
@@ -713,8 +697,8 @@ namespace Resultful
             Func<TError, TError, TError> mergeFunc,
             Func<TResult, T, Task<TResult>> aggrFunc)
         {
-            var seedVal = await seed.ConfigureAwait(false);
-            return await values.FoldAsync(seedVal, mergeFunc, aggrFunc);
+            var seedVal = await seed.ThrowIfDefault(nameof(seed)).ConfigureAwait(false);
+            return await values.FoldAsync(seedVal, mergeFunc, aggrFunc).ConfigureAwait(false);
         }
 
         /// <summary>Combines <paramref name="seed"/> and the values in order with <paramref name="aggrFunc"/>. If any result fails, returns a failure with the errors of every failed result, merged with <paramref name="mergeFunc"/>.</summary>
@@ -821,7 +805,7 @@ namespace Resultful
         public static async Task<Result<TResult, TError>> FoldUntilAsync<TResult, T, TError>(this IEnumerable<Result<T, TError>> values,
             Task<Result<TResult, TError>> seed, Func<TResult, T, Task<TResult>> aggrFunc)
         {
-            var seedValue = await seed.ConfigureAwait(false);
+            var seedValue = await seed.ThrowIfDefault(nameof(seed)).ConfigureAwait(false);
             return await FoldUntilAsync(values.ThrowIfDefault(nameof(values)), seedValue, aggrFunc).ConfigureAwait(false);
         }
 
@@ -868,7 +852,7 @@ namespace Resultful
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
         /// <param name="mergeFunc">Merges two errors into one.</param>
         public static Task<Option<Result<T, TError>>> TryReduceAsync<T, TError>(this IEnumerable<Result<T, TError>> values,
-            Func<T, T, Task<T>> aggrFunc, Func<TError, TError, TError> mergeFunc)
+            Func<TError, TError, TError> mergeFunc, Func<T, T, Task<T>> aggrFunc)
             => values.ThrowIfDefault(nameof(values)).TryReduceAsync(
                 (acc, value) => AggrHelper.FuncAsync(acc, value, aggrFunc, mergeFunc));
 

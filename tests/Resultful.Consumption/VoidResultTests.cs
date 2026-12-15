@@ -61,7 +61,7 @@ public sealed class VoidResultTests
         Assert.Equal(7, (await ok.MapAsync(_ => Task.FromResult(7))).Match(v => v, _ => -1));
 
         Assert.Equal(7, ok.Map2(e => string.Join(",", e), _ => 7).Match(v => v, _ => -1));
-        Assert.Equal("bad", (await fail.Map2Async(e => Task.FromResult(string.Join(",", e)), () => Task.FromResult(7))).Match(_ => "", e => e));
+        Assert.Equal("bad", (await fail.Map2Async(e => Task.FromResult(string.Join(",", e)), _ => Task.FromResult(7))).Match(_ => "", e => e));
 
         Assert.Equal(["BAD"], fail.MapError(e => e.Select(s => s.ToUpperInvariant())).Match(_ => Array.Empty<string>(), e => e.ToArray()));
         Assert.Equal("bad", fail.MapError(e => string.Join(",", e)).Match(_ => "", e => e));
@@ -72,10 +72,8 @@ public sealed class VoidResultTests
         var hit = "";
         ok.Switch(_ => hit = "switch", _ => hit = "switch-error");
         Assert.Equal("switch", hit);
-        // Pinned hazard: the struct SwitchAsync returns void and drops the callback's Task, so it
-        // can't be awaited and a late exception is lost. Only the synchronous part is observable.
-        Assert.Equal(typeof(void), typeof(VoidResult).GetMethod(nameof(VoidResult.SwitchAsync))!.ReturnType);
-        ok.SwitchAsync(_ => { hit = "switchAsync"; return Task.CompletedTask; }, _ => { hit = "switchAsync-error"; return Task.CompletedTask; });
+        // SwitchAsync returns the callback's task, so it can be awaited.
+        await ok.SwitchAsync(_ => { hit = "switchAsync"; return Task.CompletedTask; }, _ => { hit = "switchAsync-error"; return Task.CompletedTask; });
         Assert.Equal("switchAsync", hit);
 
         ok.Tee(_ => hit = "tee");
@@ -112,14 +110,14 @@ public sealed class VoidResultTests
         Assert.Equal(9, (await ok.BindValueAsync(_ => Task.FromResult(9.Ok<int, TestError>()))).Match(v => v, _ => -1));
 
         VoidResult<object> boxedErr = ((object)"x").Fail();
-        Assert.Equal("x", boxedErr.Cast<string>().Match(_ => "", e => e));
+        Assert.Equal("x", boxedErr.CastError<string>().Match(_ => "", e => e));
 
         Assert.Equal(3, ok.Map(3).Match(v => v, _ => -1));
         Assert.Equal(3, ok.Map(_ => 3).Match(v => v, _ => -1));
         Assert.Equal(3, (await ok.MapAsync(Task.FromResult(3))).Match(v => v, _ => -1));
         Assert.Equal(3, (await ok.MapAsync(_ => Task.FromResult(3))).Match(v => v, _ => -1));
         Assert.Equal(3, ok.Map2(e => e.Message, _ => 3).Match(v => v, _ => -1));
-        Assert.Equal("e", (await fail.Map2Async(e => Task.FromResult(e.Message), () => Task.FromResult(3))).Match(_ => "", e => e));
+        Assert.Equal("e", (await fail.Map2Async(e => Task.FromResult(e.Message), _ => Task.FromResult(3))).Match(_ => "", e => e));
 
         Assert.Equal(["e"], fail.MapError(e => [e.Message]).Match(_ => Array.Empty<string>(), e => e.ToArray()));
         Assert.Equal("e", fail.MapError(e => e.Message).Match(_ => "", e => e));
@@ -130,10 +128,8 @@ public sealed class VoidResultTests
         var hit = "";
         ok.Switch(_ => hit = "switch", _ => hit = "switch-error");
         Assert.Equal("switch", hit);
-        // Pinned hazard: the struct SwitchAsync returns void and drops the callback's Task, so it
-        // can't be awaited and a late exception is lost. Only the synchronous part is observable.
-        Assert.Equal(typeof(void), typeof(VoidResult<TestError>).GetMethod(nameof(VoidResult<TestError>.SwitchAsync))!.ReturnType);
-        ok.SwitchAsync(_ => { hit = "switchAsync"; return Task.CompletedTask; }, _ => { hit = "switchAsync-error"; return Task.CompletedTask; });
+        // SwitchAsync returns the callback's task, so it can be awaited.
+        await ok.SwitchAsync(_ => { hit = "switchAsync"; return Task.CompletedTask; }, _ => { hit = "switchAsync-error"; return Task.CompletedTask; });
         Assert.Equal("switchAsync", hit);
 
         ok.Tee(_ => hit = "tee");

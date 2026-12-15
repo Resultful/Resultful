@@ -18,7 +18,7 @@ namespace Resultful
         public static T Reduce<T>(this IEnumerable<T> values,
             Func<T, T, T> aggrFunc)
         {
-            using (var enumerator = values.GetEnumerator())
+            using (var enumerator = values.ThrowIfDefault(nameof(values)).GetEnumerator())
             {
                 return InternalList.ReduceInternal(enumerator, aggrFunc);
             }
@@ -32,7 +32,7 @@ namespace Resultful
         public static Option<T> TryReduce<T>(this IEnumerable<T> values,
             Func<T, T, T> aggrFunc)
         {
-            using (var enumerator = values.GetEnumerator())
+            using (var enumerator = values.ThrowIfDefault(nameof(values)).GetEnumerator())
             {
                 return InternalList.TryReduceInternal(enumerator, aggrFunc);
             }
@@ -48,9 +48,9 @@ namespace Resultful
         public static TResult Fold<TResult, T>(this IEnumerable<T> values, TResult seed,
             Func<TResult, T, TResult> aggrFunc)
         {
-            using (var enumerator = values.GetEnumerator())
+            using (var enumerator = values.ThrowIfDefault(nameof(values)).GetEnumerator())
             {
-                return InternalList.FoldInternal(enumerator, seed, aggrFunc);
+                return InternalList.FoldInternal(enumerator, seed, aggrFunc.ThrowIfDefault(nameof(aggrFunc)));
             }
         }
 
@@ -64,9 +64,9 @@ namespace Resultful
         public static TResult FoldUntil<TResult, T>(this IEnumerable<T> values, TResult seed,
             Func<TResult, T, Option<TResult>> aggrFunc)
         {
-            using (var enumerator = values.GetEnumerator())
+            using (var enumerator = values.ThrowIfDefault(nameof(values)).GetEnumerator())
             {
-                return InternalList.FoldUntilInternal(enumerator, seed, aggrFunc);
+                return InternalList.FoldUntilInternal(enumerator, seed, aggrFunc.ThrowIfDefault(nameof(aggrFunc)));
             }
         }
 
@@ -79,7 +79,7 @@ namespace Resultful
         public static T ReduceUntil<T>(this IEnumerable<T> values,
             Func<T, T, Option<T>> aggrFunc)
         {
-            using (var enumerator = values.GetEnumerator())
+            using (var enumerator = values.ThrowIfDefault(nameof(values)).GetEnumerator())
             {
                 return InternalList.ReduceUntilInternal(enumerator, aggrFunc);
             }
@@ -93,7 +93,7 @@ namespace Resultful
         public static Option<T> TryReduceUntil<T>(this IEnumerable<T> values,
             Func<T, T, Option<T>> aggrFunc)
         {
-            using (var enumerator = values.GetEnumerator())
+            using (var enumerator = values.ThrowIfDefault(nameof(values)).GetEnumerator())
             {
                 return InternalList.TryReduceUntilInternal(enumerator, aggrFunc);
             }
