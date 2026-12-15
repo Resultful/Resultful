@@ -30,12 +30,7 @@ public sealed partial class PublicApiCoverageTests
             lines.AddRange(File.ReadAllLines(path));
         }
 
-        // A *REMOVED* line in Unshipped takes a shipped member out of the surface.
-        var removed = lines
-            .Where(l => l.StartsWith("*REMOVED*", StringComparison.Ordinal))
-            .Select(l => l["*REMOVED*".Length..].Trim())
-            .ToHashSet(StringComparer.Ordinal);
-        var publicMembers = ParseApiMembers([.. lines.Where(l => !removed.Contains(l.Trim()))]);
+        var publicMembers = ParseApiMembers([.. lines]);
 
         Assert.NotEmpty(publicMembers);
 

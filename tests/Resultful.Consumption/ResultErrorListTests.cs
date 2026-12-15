@@ -27,11 +27,11 @@ public sealed class ResultErrorListTests
         Assert.Null(default(Result<string, TestError>).Match(v => v, _ => "failed"));
         Assert.Null(default(Result<string>).Match(v => v, _ => "failed"));
 
-        // The VoidResult types succeed with a null Unit, not Unit.Value.
-        Assert.True(default(VoidResult).Match(u => u is null, _ => false));
-        Assert.True(default(VoidResult<TestError>).Match(u => u is null, _ => false));
-        Assert.True(new VoidResult().Match(u => u is null, _ => false));
-        Assert.True(new VoidResult<TestError>().Match(u => u is null, _ => false));
+        // The VoidResult types succeed, and pass Unit.Value like any other success.
+        Assert.Same(Unit.Value, default(VoidResult).Match(u => u, _ => null!));
+        Assert.Same(Unit.Value, default(VoidResult<TestError>).Match(u => u, _ => null!));
+        Assert.Same(Unit.Value, new VoidResult().Match(u => u, _ => null!));
+        Assert.Same(Unit.Value, new VoidResult<TestError>().Match(u => u, _ => null!));
         Assert.Same(Unit.Value, Result.Ok().Match(u => u, _ => null!));
 
         // A default inside a collection is a success too, so it's silently folded in.
@@ -97,10 +97,8 @@ public sealed class ResultErrorListTests
         var switched = 0;
         ok.Switch(x => switched = x, _ => switched = -1);
         Assert.Equal(10, switched);
-        // Pinned hazard: the struct SwitchAsync returns void and drops the callback's Task, so it
-        // can't be awaited and a late exception is lost. Only the synchronous part is observable.
-        Assert.Equal(typeof(void), typeof(Result<int>).GetMethod(nameof(Result<int>.SwitchAsync))!.ReturnType);
-        ok.SwitchAsync(x => { switched = x + 1; return Task.CompletedTask; }, _ => { switched = -1; return Task.CompletedTask; });
+        // SwitchAsync returns the callback's task, so it can be awaited.
+        await ok.SwitchAsync(x => { switched = x + 1; return Task.CompletedTask; }, _ => { switched = -1; return Task.CompletedTask; });
         Assert.Equal(11, switched);
 
         var seen = 0;

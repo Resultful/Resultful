@@ -79,7 +79,7 @@ namespace Resultful
                 none => Task.FromResult<Option<T>>(none));
 
         //WhenAll on IEnumerable<Task<Option<T>>>
-        /// <summary>Awaits the tasks held by the options that have a value, together, and returns their values in order as an option with a value. None items are skipped, so the result always has a value (empty if no option has one).</summary>
+        /// <summary>Awaits the tasks held by the options that have a value, together, and returns their values in order as an option with a value. Returns None if any item is None, as <c>Unroll</c> does.</summary>
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="values">The options.</param>
         public static Task<Option<IEnumerable<T>>> WhenAll<T>(this IEnumerable<Option<Task<T>>> values)
@@ -263,12 +263,12 @@ namespace Resultful
         }
 
         //ReduceUntil on List<Option<T>>
-        /// <summary>Combines the values in order with <paramref name="aggrFunc"/>. Stops at the first None item, keeping what was combined so far; if <paramref name="aggrFunc"/> returns None, the result is None.</summary>
+        /// <summary>Combines the values in order with <paramref name="aggrFunc"/>. Returns None if any item read is None, or if <paramref name="aggrFunc"/> returns None.</summary>
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="values">The options.</param>
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
         /// <remarks>Throws <see cref="System.ArgumentException"/> if there are no items.</remarks>
-        public static async Task<Option<T>> ReduceUntil<T>(this IEnumerable<Option<T>> values,
+        public static async Task<Option<T>> ReduceUntilAsync<T>(this IEnumerable<Option<T>> values,
             Func<T, T, Task<Option<T>>> aggrFunc)
         {
             using (var enumerator = values.ThrowIfDefault(nameof(values)).GetEnumerator())
@@ -280,61 +280,40 @@ namespace Resultful
         }
 
         //Fold on List<Option<T>>
-        /// <summary>Combines <paramref name="seed"/> and the values in order with <paramref name="aggrFunc"/>. None items are skipped.</summary>
+        /// <summary>Combines <paramref name="seed"/> and the values in order with <paramref name="aggrFunc"/>. Returns None if the seed or any item is None.</summary>
         /// <typeparam name="TResult">The type of the accumulated value.</typeparam>
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="values">The options.</param>
         /// <param name="seed">The starting value.</param>
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
-        public static async Task<TResult> FoldAsync<TResult, T>(this IEnumerable<Option<T>> values, TResult seed,
+        public static async Task<Option<TResult>> FoldAsync<TResult, T>(this IEnumerable<Option<T>> values, Option<TResult> seed,
             Func<TResult, T, Task<TResult>> aggrFunc)
         {
             using (var enumerator = values.ThrowIfDefault(nameof(values)).GetEnumerator())
             {
                 return await InternalList.FoldInternalAsync(enumerator, seed,
-                    (acc, val) => val.FoldAsync(acc, aggrFunc))
+                    (acc, val) => AggrHelper.FuncAsync(acc, val, aggrFunc))
                     .ConfigureAwait(false);
             }
         }
 
-        /// <summary>Combines <paramref name="seed"/> and the values in order with <paramref name="aggrFunc"/>. None items are skipped.</summary>
-        /// <typeparam name="TResult">The type of the accumulated value.</typeparam>
-        /// <typeparam name="T">The type of the value.</typeparam>
-        /// <param name="values">The options.</param>
-        /// <param name="seed">The starting value. If it is None, the items are not read.</param>
-        /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
-        public static Task<Option<TResult>> FoldAsync<TResult, T>(this IEnumerable<Option<T>> values, Option<TResult> seed,
-            Func<TResult, T, Task<TResult>> aggrFunc)
-            => seed.MapAsync(x => FoldAsync(values.ThrowIfDefault(nameof(values)), x, aggrFunc));
-
         //FoldUntil on List<Option<T>>
-        /// <summary>Combines <paramref name="seed"/> and the values in order with <paramref name="aggrFunc"/>, skipping None items, and stopping when it returns None. Returns the last combined value.</summary>
+        /// <summary>Combines <paramref name="seed"/> and the values in order with <paramref name="aggrFunc"/>, stopping when it returns None and keeping the last combined value. Returns None if the seed or an item read is None.</summary>
         /// <typeparam name="TResult">The type of the accumulated value.</typeparam>
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="values">The options.</param>
         /// <param name="seed">The starting value.</param>
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
-        public static async Task<TResult> FoldUntilAsync<TResult, T>(this IEnumerable<Option<T>> values, TResult seed,
+        public static async Task<Option<TResult>> FoldUntilAsync<TResult, T>(this IEnumerable<Option<T>> values, Option<TResult> seed,
             Func<TResult, T, Task<Option<TResult>>> aggrFunc)
         {
             using (var enumerator = values.ThrowIfDefault(nameof(values)).GetEnumerator())
             {
                 return await InternalList.FoldUntilInternalAsync(enumerator, seed,
-                    (acc, val) => val.FoldUntilAsync(acc, aggrFunc))
+                    (acc, val) => AggrHelper.FoldUntilStepAsync(acc, val, aggrFunc))
                     .ConfigureAwait(false);
             }
         }
-
-        /// <summary>Combines <paramref name="seed"/> and the values in order with <paramref name="aggrFunc"/>, skipping None items, and stopping when it returns None. Returns the last combined value.</summary>
-        /// <typeparam name="TResult">The type of the accumulated value.</typeparam>
-        /// <typeparam name="T">The type of the value.</typeparam>
-        /// <param name="values">The options.</param>
-        /// <param name="seed">The starting value. If it is None, the items are not read.</param>
-        /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
-        public static Task<Option<TResult>> FoldUntilAsync<TResult, T>(this IEnumerable<Option<T>> values, Option<TResult> seed,
-            Func<TResult, T, Task<Option<TResult>>> aggrFunc)
-            => seed.MapAsync(x => FoldUntilAsync(values.ThrowIfDefault(nameof(values)), x, aggrFunc));
-
 
         //TryReduceUntil on List<Option<T>>
         /// <summary>Combines the values in order with <paramref name="aggrFunc"/>. Returns None if any item is None, or if there are no items.</summary>
@@ -353,7 +332,7 @@ namespace Resultful
         }
 
         //TryReduceUntil on List<Option<T>>
-        /// <summary>Combines the values in order with <paramref name="aggrFunc"/>. Stops at the first None item, keeping what was combined so far; if <paramref name="aggrFunc"/> returns None, the result is None. Returns None if there are no items.</summary>
+        /// <summary>Combines the values in order with <paramref name="aggrFunc"/>. Returns None if any item read is None, or if <paramref name="aggrFunc"/> returns None. Returns None if there are no items.</summary>
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="values">The options.</param>
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>

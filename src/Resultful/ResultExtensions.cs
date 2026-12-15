@@ -26,16 +26,16 @@ namespace Resultful
         /// <summary>Returns a failure holding <paramref name="errors"/>.</summary>
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <typeparam name="TError">The type of each error.</typeparam>
-        /// <param name="errors">The errors. <c>null</c> is treated as no errors.</param>
-        public static Result<T, IEnumerable<TError>> Fail<T, TError>(this IEnumerable<TError>? errors)
-            => new Result<T, IEnumerable<TError>>(errors ?? EmptyArray<TError>.Get);
+        /// <param name="errors">The errors. Throws <see cref="System.ArgumentNullException"/> if <c>null</c>.</param>
+        public static Result<T, IEnumerable<TError>> Fail<T, TError>(this IEnumerable<TError> errors)
+            => new Result<T, IEnumerable<TError>>(errors.ThrowIfDefault(nameof(errors)));
 
         /// <summary>Returns a failure holding <paramref name="errors"/>.</summary>
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <typeparam name="TError">The type of each error.</typeparam>
-        /// <param name="errors">The errors. <c>null</c> is treated as no errors.</param>
-        public static Result<T, IEnumerable<TError>> Fail<T, TError>(params TError[]? errors)
-            => new Result<T, IEnumerable<TError>>(errors ?? EmptyArray<TError>.Get);
+        /// <param name="errors">The errors. Throws <see cref="System.ArgumentNullException"/> if <c>null</c>.</param>
+        public static Result<T, IEnumerable<TError>> Fail<T, TError>(params TError[] errors)
+            => new Result<T, IEnumerable<TError>>(errors.ThrowIfDefault(nameof(errors)));
 
         /// <summary>Returns a failure holding <paramref name="value"/>.</summary>
         /// <typeparam name="T">The type of the value.</typeparam>
@@ -54,15 +54,15 @@ namespace Resultful
         //Builder for Result<T>
         /// <summary>Returns a failure holding <paramref name="errors"/>.</summary>
         /// <typeparam name="T">The type of the value.</typeparam>
-        /// <param name="errors">The errors.</param>
+        /// <param name="errors">The errors. Throws <see cref="System.ArgumentNullException"/> if <c>null</c>.</param>
         public static Result<T> Fail<T>(this IEnumerable<string> errors)
-            => new Result<T>(errors);
+            => new Result<T>(errors.ThrowIfDefault(nameof(errors)));
 
         /// <summary>Returns a failure holding <paramref name="errors"/>.</summary>
         /// <typeparam name="T">The type of the value.</typeparam>
-        /// <param name="errors">The errors.</param>
+        /// <param name="errors">The errors. Throws <see cref="System.ArgumentNullException"/> if <c>null</c>.</param>
         public static Result<T> Fail<T>(params string[] errors)
-            => new Result<T>(errors);
+            => new Result<T>(errors.ThrowIfDefault(nameof(errors)));
 
 
         /// <summary>Returns a success holding <paramref name="value"/>.</summary>

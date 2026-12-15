@@ -1,7 +1,7 @@
 ---
 type: decision
 title: "One shape per operation, before 0.2 is stable"
-description: "Sync and async twins, open and closed styles, and VoidResult and Result take the same arguments under the same name; Option Unroll is all or nothing."
+description: "Sync and async twins, open and closed styles, and VoidResult and Result take the same arguments under the same name; Option sequences are all or nothing; a failure always has its errors."
 status: stable
 tags: [resultful, decision, api]
 decided:
@@ -18,14 +18,21 @@ Nothing stable has shipped: nuget.org has only `0.2.0` alphas and betas. Breakin
 cheapest now, so `0.2.0-beta09` fixes every place where the same operation differs by style or by
 sync and async.
 
-## Option `Unroll` is all or nothing
+## Option sequences are all or nothing
 
 ```
-before  [Some 1, None, Some 3] ──Unroll──▶ Some [1, 3]   None skipped, never None
-after   [Some 1, None, Some 3] ──Unroll──▶ None          as Result Unroll fails on one failure
-        [Some 1, Some 3]       ──Unroll──▶ Some [1, 3]
-        [Some 1, None, Some 3] ──Values──▶ [1, 3]        new: the values that are there
+before  [Some 1, None, Some 3] ──Unroll──────────▶ Some [1, 3]   None skipped
+        [Some 1, None, Some 3] ──ReduceUntil(+)──▶ Some 1        stopped, kept what it had
+        [Some 1, None, Some 3] ──Fold(Some 0, +)─▶ Some 4        None skipped
+after   [Some 1, None, Some 3] ──any of them─────▶ None          as one failure fails a result sequence
+        [Some 1, None, Some 3] ──Values──────────▶ [1, 3]        new: the values that are there
 ```
+
+`Unroll`, `WhenAll`, `ReduceUntil`, `Fold` and `FoldUntil` (and their `Async` forms) follow `Reduce`
+and `TryReduce`, which already returned None for a None item. The `Fold` and `FoldUntil` overloads
+with a plain seed returned `TResult`, so they couldn't say None; they are removed, and
+`values.Values().Fold(seed, f)` does what they did. `FoldUntil` still stops when its function
+returns None, keeping what it combined: that is the "until", not a missing item.
 
 ## Every async reduce has a sync twin
 
@@ -63,3 +70,34 @@ VoidResult.Map2Async (Unit → Task<TResult>)   was (() → Task<TResult>), the 
 A `VoidResult` success callback takes `Unit` and is written `_ => ...`. Dropping the argument was
 considered: `_` always means discard in C#, while `()` has several meanings, so `_ =>` is the less
 noisy form. `Then` stays beside `Bind` for running several steps.
+
+## A failure always has its errors
+
+```
+before  Result.Fail<int>((string[])null)   ──▶ Fail null     Result.Fail((string[])null) ──▶ Fail []
+after   Result.Fail<int>((string[])null)   ──▶ throws ArgumentNullException, as every Fail does
+```
+
+A failure with no errors tells the caller nothing, and a `null` list is a bug where it's made. Every
+`Fail` overload and the `string[]` and `List<string>` conversions to `VoidResult` throw for `null`;
+the `Unit` conversions still accept it, because a `null` `Unit` is a success. Every public method
+checks its arguments (CA1062 is on, with `ThrowIfDefault` as the check).
+
+## Same behaviour wherever the operation appears
+
+```
+VoidResult.SwitchAsync(ok, error)          ──▶ Task            was void: the callback's task was dropped
+default(VoidResult).Match(u => u, ...)     ──▶ Unit.Value      was null
+[] of VoidResult<TError> ──ReduceUntil──▶ Ok                  as [] of VoidResult; it threw
+```
+
+## Names say what they do
+
+```
+Option<T>.Cast<TCast>()               casts the value    was CastError
+VoidResult<TError>.CastError<TCast>() casts the error    was Cast
+IEnumerable<Option<T>>.ReduceUntilAsync(async f)         was ReduceUntil
+```
+
+The static `Result.DiscardErrorAsync(Result<T, TError>, Func<TError, Task>)` duplicated the instance
+method and made calls ambiguous; it is removed.

@@ -107,7 +107,7 @@ namespace Resultful
             => values.ThrowIfDefault(nameof(values)).Reduce((x, y) => x.Plus(y));
 
         //ReduceUntil on List<Option<T>>
-        /// <summary>Combines the values in order with <paramref name="aggrFunc"/>. Stops at the first None item, keeping what was combined so far; if <paramref name="aggrFunc"/> returns None, the result is None.</summary>
+        /// <summary>Combines the values in order with <paramref name="aggrFunc"/>. Returns None if any item read is None, or if <paramref name="aggrFunc"/> returns None.</summary>
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="values">The options.</param>
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
@@ -123,57 +123,37 @@ namespace Resultful
         }
 
         //Fold on List<Option<T>>
-        /// <summary>Combines <paramref name="seed"/> and the values in order with <paramref name="aggrFunc"/>. None items are skipped.</summary>
+        /// <summary>Combines <paramref name="seed"/> and the values in order with <paramref name="aggrFunc"/>. Returns None if the seed or any item is None.</summary>
         /// <typeparam name="TResult">The type of the accumulated value.</typeparam>
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="values">The options.</param>
         /// <param name="seed">The starting value.</param>
-        /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
-        public static TResult Fold<TResult, T>(this IEnumerable<Option<T>> values, TResult seed,
-            Func<TResult, T, TResult> aggrFunc)
-        {
-            using (var enumerator = values.ThrowIfDefault(nameof(values)).GetEnumerator())
-            {
-                return InternalList.FoldInternal(enumerator, seed, (acc, val) => val.Fold(acc, aggrFunc));
-            }
-        }
-
-        /// <summary>Combines <paramref name="seed"/> and the values in order with <paramref name="aggrFunc"/>. None items are skipped.</summary>
-        /// <typeparam name="TResult">The type of the accumulated value.</typeparam>
-        /// <typeparam name="T">The type of the value.</typeparam>
-        /// <param name="values">The options.</param>
-        /// <param name="seed">The starting value. If it is None, the items are not read.</param>
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
         public static Option<TResult> Fold<TResult, T>(this IEnumerable<Option<T>> values, Option<TResult> seed,
             Func<TResult, T, TResult> aggrFunc)
-            => seed.Map(x => Fold(values, x, aggrFunc));
+        {
+            using (var enumerator = values.ThrowIfDefault(nameof(values)).GetEnumerator())
+            {
+                return InternalList.FoldInternal(enumerator, seed, (acc, val) => AggrHelper.Func(acc, val, aggrFunc));
+            }
+        }
 
         //FoldUntil on List<Option<T>>
-        /// <summary>Combines <paramref name="seed"/> and the values in order with <paramref name="aggrFunc"/>, skipping None items, and stopping when it returns None. Returns the last combined value.</summary>
+        /// <summary>Combines <paramref name="seed"/> and the values in order with <paramref name="aggrFunc"/>, stopping when it returns None and keeping the last combined value. Returns None if the seed or an item read is None.</summary>
         /// <typeparam name="TResult">The type of the accumulated value.</typeparam>
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="values">The options.</param>
         /// <param name="seed">The starting value.</param>
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
-        public static TResult FoldUntil<TResult, T>(this IEnumerable<Option<T>> values, TResult seed,
+        public static Option<TResult> FoldUntil<TResult, T>(this IEnumerable<Option<T>> values, Option<TResult> seed,
             Func<TResult, T, Option<TResult>> aggrFunc)
         {
             using (var enumerator = values.ThrowIfDefault(nameof(values)).GetEnumerator())
             {
-                return InternalList.FoldUntilInternal(enumerator, seed, (acc, val) => val.FoldUntil(acc, aggrFunc));
+                return InternalList.FoldUntilInternal(enumerator, seed,
+                    (acc, val) => AggrHelper.FoldUntilStep(acc, val, aggrFunc));
             }
         }
-
-        /// <summary>Combines <paramref name="seed"/> and the values in order with <paramref name="aggrFunc"/>, skipping None items, and stopping when it returns None. Returns the last combined value.</summary>
-        /// <typeparam name="TResult">The type of the accumulated value.</typeparam>
-        /// <typeparam name="T">The type of the value.</typeparam>
-        /// <param name="values">The options.</param>
-        /// <param name="seed">The starting value. If it is None, the items are not read.</param>
-        /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
-        public static Option<TResult> FoldUntil<TResult, T>(this IEnumerable<Option<T>> values, Option<TResult> seed,
-            Func<TResult, T, Option<TResult>> aggrFunc)
-            => seed.Map(x => FoldUntil(values, x, aggrFunc));
-
 
         //TryReduceUntil on List<Option<T>>
         /// <summary>Combines the values in order with <paramref name="aggrFunc"/>. Returns None if any item is None, or if there are no items.</summary>
@@ -191,7 +171,7 @@ namespace Resultful
         }
 
         //TryReduceUntil on List<Option<T>>
-        /// <summary>Combines the values in order with <paramref name="aggrFunc"/>. Stops at the first None item, keeping what was combined so far; if <paramref name="aggrFunc"/> returns None, the result is None. Returns None if there are no items.</summary>
+        /// <summary>Combines the values in order with <paramref name="aggrFunc"/>. Returns None if any item read is None, or if <paramref name="aggrFunc"/> returns None. Returns None if there are no items.</summary>
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="values">The options.</param>
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>

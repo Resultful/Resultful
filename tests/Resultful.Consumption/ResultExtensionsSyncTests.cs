@@ -306,6 +306,9 @@ public sealed class ResultExtensionsSyncTests
         Assert.Equal("a; b", Result.Reduce(gVoids).Error());
         Assert.Equal("a", gVoids.ReduceUntil().Error());
         Assert.Equal("a", Result.ReduceUntil(gVoids).Error());
+        // With nothing to check, both VoidResult kinds succeed.
+        Assert.True(Array.Empty<VoidResult<TestError>>().ReduceUntil().Match(_ => true, _ => false));
+        Assert.True(Result.ReduceUntil(Array.Empty<VoidResult<TestError>>()).Match(_ => true, _ => false));
     }
 
     [Fact]

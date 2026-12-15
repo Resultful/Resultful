@@ -24,6 +24,8 @@ indent_style = space
 tab_width = 4
 
 [*.cs]
+# CA1062 treats ThrowIfDefault (src/Resultful/Utils) as the null check it is.
+dotnet_code_quality.CA1062.null_check_validation_methods = ThrowIfDefault
 indent_style = space
 tab_width = 4
 

@@ -24,7 +24,20 @@ namespace Resultful.Utils
             Option<T> value,
             Func<TResult, T, Option<TResult>> aggrFunc) =>
             acc.Match(
-                x => value.Map(y => aggrFunc.ThrowIfDefault(nameof(aggrFunc))(x, y)),
+                x => value.Match(
+                    y => aggrFunc.ThrowIfDefault(nameof(aggrFunc))(x, y).Some(),
+                    _ => Option<TResult>.None.Some()),
+                _ => Option<Option<TResult>>.None);
+
+        // One FoldUntil step over options: a None item makes the result None; aggrFunc returning None stops and keeps acc.
+        internal static Option<Option<TResult>> FoldUntilStep<TResult, T>(
+            Option<TResult> acc,
+            Option<T> value,
+            Func<TResult, T, Option<TResult>> aggrFunc) =>
+            acc.Match(
+                x => value.Match(
+                    y => aggrFunc.ThrowIfDefault(nameof(aggrFunc))(x, y).Map(next => next.Some()),
+                    _ => Option<TResult>.None.Some()),
                 _ => Option<Option<TResult>>.None);
 
         //Async for Option<T>
@@ -45,7 +58,19 @@ namespace Resultful.Utils
             Option<T> value,
             Func<TResult, T, Task<Option<TResult>>> aggrFunc) =>
             acc.Match(
-                x => value.MapAsync(async y => await aggrFunc.ThrowIfDefault(nameof(aggrFunc))(x, y).ConfigureAwait(false)),
+                x => value.Match(
+                    async y => (await aggrFunc.ThrowIfDefault(nameof(aggrFunc))(x, y).ConfigureAwait(false)).Some(),
+                    _ => Task.FromResult(Option<TResult>.None.Some())),
+                _ => Task.FromResult(Option<Option<TResult>>.None));
+
+        internal static Task<Option<Option<TResult>>> FoldUntilStepAsync<TResult, T>(
+            Option<TResult> acc,
+            Option<T> value,
+            Func<TResult, T, Task<Option<TResult>>> aggrFunc) =>
+            acc.Match(
+                x => value.Match(
+                    async y => (await aggrFunc.ThrowIfDefault(nameof(aggrFunc))(x, y).ConfigureAwait(false)).Map(next => next.Some()),
+                    _ => Task.FromResult(Option<TResult>.None.Some())),
                 _ => Task.FromResult(Option<Option<TResult>>.None));
 
         //Normal for Result<T>

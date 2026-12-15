@@ -147,7 +147,7 @@ public sealed class ResultExtensionsAsyncTests
         Assert.Equal(-1, (await tGenFail.DiscardError(_ => { })).Or(-1));
         Assert.Equal(-1, (await tFail.DiscardErrorAsync(_ => Task.CompletedTask)).Or(-1));
         Assert.Equal(-1, (await tGenFail.DiscardErrorAsync(_ => Task.CompletedTask)).Or(-1));
-        Assert.Equal(-1, (await Result.DiscardErrorAsync(new TestError("e").Fail<int, TestError>(), _ => Task.CompletedTask)).Or(-1));
+        Assert.Equal(-1, (await new TestError("e").Fail<int, TestError>().DiscardErrorAsync(_ => Task.CompletedTask)).Or(-1));
 
         Assert.True((await tOk.DiscardValue()).Match(_ => true, _ => false));
         Assert.True((await tOk.DiscardValue(_ => Result.Ok())).Match(_ => true, _ => false));

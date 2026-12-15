@@ -125,13 +125,13 @@ namespace Resultful
         public static Task<Result<TResult, TErrorResult>> Map2<TResult, TError, TErrorResult>(this Task<VoidResult<TError>> value, Func<TError, TErrorResult> errorMapFunc, Func<Unit, TResult> mapFunc)
             => value.Map(item => item.Map2(errorMapFunc, mapFunc));
 
-        /// <summary>Awaits <paramref name="value"/>, then: on success, awaits <paramref name="mapFunc"/> and returns its value as a success. A failure keeps the error, and <paramref name="mapFunc"/> isn't awaited.</summary>
+        /// <summary>Awaits <paramref name="value"/>, then: on success, awaits <paramref name="newValue"/> and returns its value as a success. A failure keeps the error, and <paramref name="newValue"/> isn't awaited.</summary>
         /// <typeparam name="TResult">The type of the new value.</typeparam>
         /// <typeparam name="TError">The type of the error.</typeparam>
         /// <param name="value">The task that produces the result.</param>
-        /// <param name="mapFunc">The task that gives the new value.</param>
-        public static Task<Result<TResult, TError>> MapAsync<TResult, TError>(this Task<VoidResult<TError>> value, Task<TResult> mapFunc)
-            => value.Bind(item => item.MapAsync(mapFunc));
+        /// <param name="newValue">The task that gives the new value.</param>
+        public static Task<Result<TResult, TError>> MapAsync<TResult, TError>(this Task<VoidResult<TError>> value, Task<TResult> newValue)
+            => value.Bind(item => item.MapAsync(newValue));
 
         /// <summary>Awaits <paramref name="value"/>, then: on success, returns <paramref name="mapFunc"/> as the success value. A failure keeps the error.</summary>
         /// <typeparam name="TResult">The type of the new value.</typeparam>
@@ -176,19 +176,19 @@ namespace Resultful
         public static Task<Result<TResult, TError>> Map2<TResult, TError>(this Task<VoidResult> value, Func<IEnumerable<string>, TError> errorMapFunc, Func<Unit, TResult> mapFunc)
             => value.Map(item => item.Map2(errorMapFunc, mapFunc));
 
-        /// <summary>Awaits <paramref name="value"/>, then: on success, awaits <paramref name="mapFunc"/> and returns its value as a success. A failure keeps the errors, and <paramref name="mapFunc"/> isn't awaited.</summary>
+        /// <summary>Awaits <paramref name="value"/>, then: on success, awaits <paramref name="newValue"/> and returns its value as a success. A failure keeps the errors, and <paramref name="newValue"/> isn't awaited.</summary>
         /// <typeparam name="TResult">The type of the new value.</typeparam>
         /// <param name="value">The task that produces the result.</param>
-        /// <param name="mapFunc">The task that gives the new value.</param>
-        public static Task<Result<TResult>> MapAsync<TResult>(this Task<VoidResult> value, Task<TResult> mapFunc)
-            => value.Bind(item => item.MapAsync(mapFunc));
+        /// <param name="newValue">The task that gives the new value.</param>
+        public static Task<Result<TResult>> MapAsync<TResult>(this Task<VoidResult> value, Task<TResult> newValue)
+            => value.Bind(item => item.MapAsync(newValue));
 
-        /// <summary>Awaits <paramref name="value"/>, then: on success, returns <paramref name="bindFunc"/> as the success value. A failure keeps the errors.</summary>
+        /// <summary>Awaits <paramref name="value"/>, then: on success, returns <paramref name="newValue"/> as the success value. A failure keeps the errors.</summary>
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="value">The task that produces the result.</param>
-        /// <param name="bindFunc">The new value.</param>
-        public static Task<Result<T>> Map<T>(this Task<VoidResult> value, T bindFunc)
-            => value.Map(item => item.Map(bindFunc));
+        /// <param name="newValue">The new value.</param>
+        public static Task<Result<T>> Map<T>(this Task<VoidResult> value, T newValue)
+            => value.Map(item => item.Map(newValue));
 
         /// <summary>Awaits <paramref name="value"/>, then: on success, returns the value <paramref name="bindFunc"/> gives as a success. A failure keeps the errors and <paramref name="bindFunc"/> isn't called.</summary>
         /// <typeparam name="T">The type of the value.</typeparam>
@@ -228,7 +228,7 @@ namespace Resultful
         /// <param name="value">The task that produces the result.</param>
         /// <param name="errorMapFunc">Maps the error.</param>
         public static async Task<VoidResult<TErrorResult>> MapError<TError, TErrorResult>(this Task<VoidResult<TError>> value, Func<TError, TErrorResult> errorMapFunc)
-            => await value.Map(item => item.MapError(errorMapFunc));
+            => await value.Map(item => item.MapError(errorMapFunc)).ConfigureAwait(false);
 
         /// <summary>Awaits <paramref name="value"/>, then: on failure, returns the error <paramref name="errorMapFunc"/> gives for the error. A success keeps its value and <paramref name="errorMapFunc"/> isn't called.</summary>
         /// <typeparam name="TError">The type of the error.</typeparam>
