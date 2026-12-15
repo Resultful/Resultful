@@ -41,6 +41,8 @@ The 0.2.0 notes below describe beta06's API; 0.2.0 now ships this one.
 - `IEnumerable<Option<T>>.Values()`: the values that are there, Nones skipped.
 - `TryReduce` and `TryReduceUntil` over `Result<T>` and `Result<T, TError>`, the sync twins of `TryReduceAsync`
   and `TryReduceUntilAsync`.
+- The package ships `Resultful.xml` for every target, so IntelliSense shows the docs. Every public member's docs
+  carry a diagram (`input ── Call(args) ──▶ output`), and a test runs each of their 1169 lines against the library.
 
 ## 0.2.0
 
