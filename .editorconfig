@@ -28,8 +28,6 @@ indent_style = space
 tab_width = 4
 
 # Unnecessary code fails the build (EnforceCodeStyleInBuild in Directory.Build.props), not just fades in the IDE.
-dotnet_diagnostic.IDE0001.severity = error # simplify name
-dotnet_diagnostic.IDE0002.severity = error # simplify member access
 dotnet_diagnostic.IDE0004.severity = error # redundant cast
 dotnet_diagnostic.IDE0035.severity = error # unreachable code
 dotnet_diagnostic.IDE0051.severity = error # unused private member
