@@ -13,8 +13,11 @@ namespace Resultful
         /// <remarks>
         /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.
         /// <code>
-        /// steps give Ok, Ok, Ok                  ── Sequence(reserve, charge, ship) ──▶ Ok
-        /// steps give Ok, Fail ["declined"], (Ok) ── Sequence(reserve, charge, ship) ──▶ Fail ["declined"]    (ship not called)
+        /// Sequence(reserve, charge, ship)  ──▶ Ok
+        /// Sequence(reserve, decline, ship) ──▶ Fail ["declined"]    (ship not called)
+        /// (reserve = () =&gt; Ok)
+        /// (charge = () =&gt; Ok)
+        /// (ship = () =&gt; Ok)
         /// </code>
         /// </remarks>
         public static VoidResult Sequence(params Func<VoidResult>[] steps)
@@ -26,8 +29,11 @@ namespace Resultful
         /// <remarks>
         /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.
         /// <code>
-        /// steps give Ok, Ok, Ok                ── Sequence(reserve, charge, ship) ──▶ Ok
-        /// steps give Ok, Fail "declined", (Ok) ── Sequence(reserve, charge, ship) ──▶ Fail "declined"    (ship not called)
+        /// Sequence(reserve, charge, ship)  ──▶ Ok
+        /// Sequence(reserve, decline, ship) ──▶ Fail "declined"    (ship not called)
+        /// (reserve = () =&gt; Ok)
+        /// (charge = () =&gt; Ok)
+        /// (ship = () =&gt; Ok)
         /// </code>
         /// </remarks>
         public static VoidResult<TError> Sequence<TError>(params Func<VoidResult<TError>>[] steps)
@@ -40,9 +46,12 @@ namespace Resultful
         /// <remarks>
         /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.
         /// <code>
-        /// Ok                ── Then(reserve, charge, ship) ──▶ Ok                   when every step gives Ok
-        /// Ok                ── Then(reserve, charge, ship) ──▶ Fail ["declined"]    charge failed (ship not called)
-        /// Fail ["sold out"] ── Then(reserve, charge, ship) ──▶ Fail ["sold out"]    (no step called)
+        /// Ok                ── Then(reserve, charge, ship)  ──▶ Ok                   when every step gives Ok
+        /// Ok                ── Then(reserve, decline, ship) ──▶ Fail ["declined"]    (ship not called)
+        /// Fail ["sold out"] ── Then(reserve, charge, ship)  ──▶ Fail ["sold out"]    (steps not called)
+        /// (reserve = () =&gt; Ok)
+        /// (charge = () =&gt; Ok)
+        /// (ship = () =&gt; Ok)
         /// </code>
         /// </remarks>
         public static VoidResult Then(this VoidResult value, params Func<VoidResult>[] steps)
@@ -80,9 +89,12 @@ namespace Resultful
         /// <remarks>
         /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="steps"/> or any step is <c>null</c>, before any step runs.
         /// <code>
-        /// Ok              ── Then(reserve, charge, ship) ──▶ Ok                 when every step gives Ok
-        /// Ok              ── Then(reserve, charge, ship) ──▶ Fail "declined"    charge failed (ship not called)
-        /// Fail "sold out" ── Then(reserve, charge, ship) ──▶ Fail "sold out"    (no step called)
+        /// Ok              ── Then(reserve, charge, ship)  ──▶ Ok                 when every step gives Ok
+        /// Ok              ── Then(reserve, decline, ship) ──▶ Fail "declined"    (ship not called)
+        /// Fail "sold out" ── Then(reserve, charge, ship)  ──▶ Fail "sold out"    (steps not called)
+        /// (reserve = () =&gt; Ok)
+        /// (charge = () =&gt; Ok)
+        /// (ship = () =&gt; Ok)
         /// </code>
         /// </remarks>
         public static VoidResult<TError> Then<TError>(this VoidResult<TError> value, params Func<VoidResult<TError>>[] steps)
@@ -123,7 +135,7 @@ namespace Resultful
         /// <code>
         /// Ok 2              ── Then(x =&gt; Ok (x * 10), x =&gt; Ok (x + 1))       ──▶ Ok 21
         /// Ok 2              ── Then(x =&gt; Fail ["declined"], x =&gt; Ok (x + 1)) ──▶ Fail ["declined"]    (second step not called)
-        /// Fail ["sold out"] ── Then(x =&gt; Ok (x * 10), x =&gt; Ok (x + 1))       ──▶ Fail ["sold out"]    (no step called)
+        /// Fail ["sold out"] ── Then(x =&gt; Ok (x * 10), x =&gt; Ok (x + 1))       ──▶ Fail ["sold out"]    (steps not called)
         /// </code>
         /// </remarks>
         public static Result<T> Then<T>(this Result<T> value, params Func<T, Result<T>>[] steps)
@@ -146,7 +158,7 @@ namespace Resultful
         /// <code>
         /// Ok 2            ── Then(x =&gt; Ok (x * 10), x =&gt; Ok (x + 1))     ──▶ Ok 21
         /// Ok 2            ── Then(x =&gt; Fail "declined", x =&gt; Ok (x + 1)) ──▶ Fail "declined"    (second step not called)
-        /// Fail "sold out" ── Then(x =&gt; Ok (x * 10), x =&gt; Ok (x + 1))     ──▶ Fail "sold out"    (no step called)
+        /// Fail "sold out" ── Then(x =&gt; Ok (x * 10), x =&gt; Ok (x + 1))     ──▶ Fail "sold out"    (steps not called)
         /// </code>
         /// </remarks>
         public static Result<T, TError> Then<T, TError>(this Result<T, TError> value, params Func<T, Result<T, TError>>[] steps)
@@ -167,8 +179,11 @@ namespace Resultful
         /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="checks"/> or any check is <c>null</c>, before any check runs.
         /// <code>
         /// Ok 3              ── Check(inStock, underLimit) ──▶ Ok 3                 both checks gave Ok; value kept
-        /// Ok 3              ── Check(inStock, underLimit) ──▶ Fail ["sold out"]    inStock failed (underLimit not called)
-        /// Fail ["declined"] ── Check(inStock, underLimit) ──▶ Fail ["declined"]    (no check called)
+        /// Ok 3              ── Check(soldOut, underLimit) ──▶ Fail ["sold out"]    (underLimit not called)
+        /// Fail ["declined"] ── Check(inStock, underLimit) ──▶ Fail ["declined"]    (checks not called)
+        /// (inStock = quantity =&gt; Ok)
+        /// (underLimit = quantity =&gt; Ok)
+        /// (soldOut = quantity =&gt; Fail ["sold out"])
         /// </code>
         /// </remarks>
         public static Result<T> Check<T>(this Result<T> value, params Func<T, VoidResult>[] checks)
@@ -190,8 +205,11 @@ namespace Resultful
         /// Throws <see cref="System.ArgumentNullException"/> if <paramref name="checks"/> or any check is <c>null</c>, before any check runs.
         /// <code>
         /// Ok 3            ── Check(inStock, underLimit) ──▶ Ok 3               both checks gave Ok; value kept
-        /// Ok 3            ── Check(inStock, underLimit) ──▶ Fail "sold out"    inStock failed (underLimit not called)
-        /// Fail "declined" ── Check(inStock, underLimit) ──▶ Fail "declined"    (no check called)
+        /// Ok 3            ── Check(soldOut, underLimit) ──▶ Fail "sold out"    (underLimit not called)
+        /// Fail "declined" ── Check(inStock, underLimit) ──▶ Fail "declined"    (checks not called)
+        /// (inStock = quantity =&gt; Ok)
+        /// (underLimit = quantity =&gt; Ok)
+        /// (soldOut = quantity =&gt; Fail "sold out")
         /// </code>
         /// </remarks>
         public static Result<T, TError> Check<T, TError>(this Result<T, TError> value, params Func<T, VoidResult<TError>>[] checks)

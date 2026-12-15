@@ -130,9 +130,10 @@ namespace Resultful
         /// <param name="bindFunc">Returns the next option from the value.</param>
         /// <remarks>
         /// <code>
-        /// Some "SAVE10" ── Bind(code =&gt; Lookup(code)) ──▶ Some 10%
-        /// Some "OLD5"   ── Bind(code =&gt; Lookup(code)) ──▶ None    (lookup found nothing)
-        /// None          ── Bind(code =&gt; Lookup(code)) ──▶ None    (bindFunc not called)
+        /// Some "SAVE10" ── Bind(lookup) ──▶ Some 10
+        /// Some "OLD5"   ── Bind(lookup) ──▶ None    (lookup found nothing)
+        /// None          ── Bind(lookup) ──▶ None    (bindFunc not called)
+        /// (lookup = code =&gt; code == "SAVE10" ? Some 10 : None)
         /// </code>
         /// </remarks>
         public Option<TResult> Bind<TResult>(Func<T, Option<TResult>> bindFunc)
@@ -143,9 +144,10 @@ namespace Resultful
         /// <param name="bindFunc">Returns the next option from the value.</param>
         /// <remarks>
         /// <code>
-        /// Some "SAVE10" ── BindAsync(code =&gt; LookupAsync(code)) ──▶ Some 10%
-        /// Some "OLD5"   ── BindAsync(code =&gt; LookupAsync(code)) ──▶ None    (lookup found nothing)
-        /// None          ── BindAsync(code =&gt; LookupAsync(code)) ──▶ None    (bindFunc not called)
+        /// Some "SAVE10" ── BindAsync(lookup) ──▶ Some 10
+        /// Some "OLD5"   ── BindAsync(lookup) ──▶ None    (lookup found nothing)
+        /// None          ── BindAsync(lookup) ──▶ None    (bindFunc not called)
+        /// (lookup = async code =&gt; code == "SAVE10" ? Some 10 : None)
         /// </code>
         /// </remarks>
         public Task<Option<TResult>> BindAsync<TResult>(Func<T, Task<Option<TResult>>> bindFunc)

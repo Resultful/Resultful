@@ -6,8 +6,8 @@
     /// <remarks>
     /// The <c>Plus</c>, <c>Reduce</c> and <c>Fold</c> overloads without a merge or combine function use it.
     /// <code>
-    /// (Fail e1, Fail e2) ── Plus()   ──▶ Fail e1.Plus(e2)        when TError is an IPlus
-    /// [Ok a, Ok b, Ok c] ── Reduce() ──▶ Ok a.Plus(b).Plus(c)    when T is an IPlus
+    /// Fail e1.Plus(e2)        what Plus() gives for (Fail e1, Fail e2) when TError is an IPlus
+    /// Ok a.Plus(b).Plus(c)    what Reduce() gives for [Ok a, Ok b, Ok c] when T is an IPlus
     /// </code>
     /// </remarks>
     public interface IPlus<in T, out TResult>
@@ -17,7 +17,7 @@
         /// <returns>The combined value.</returns>
         /// <remarks>
         /// <code>
-        /// new Money(5) ── Plus(new Money(2)) ──▶ Money(7)
+        /// new Money(5) ── Plus(new Money(2)) ──▶ new Money(7)
         /// </code>
         /// </remarks>
         TResult Plus(T item);

@@ -238,6 +238,7 @@ namespace Resultful
         /// seed Some 0, [Some 5, Some 2, Some 3] ── FoldUntil((a, b) =&gt; Some (a + b)) ──▶ Some 10
         /// seed Some 0, [Some 5, Some 2, Some 3] ── FoldUntil(cap at 9)                  ──▶ Some 7     stops when aggrFunc gives None (5 + 2 + 3 &gt; 9)
         /// seed Some 0, [Some 5, None, Some 3]   ── FoldUntil((a, b) =&gt; Some (a + b)) ──▶ None       one None makes it None
+        /// (cap at 9 = (a, b) =&gt; a + b &lt;= 9 ? Some (a + b) : None)
         /// </code>
         /// </remarks>
         public static Option<TResult> FoldUntil<TResult, T>(this IEnumerable<Option<T>> values, Option<TResult> seed,
