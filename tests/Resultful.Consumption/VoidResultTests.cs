@@ -121,7 +121,7 @@ public sealed class VoidResultTests
         Assert.Equal(3, ok.Map2(e => e.Message, _ => 3).Match(v => v, _ => -1));
         Assert.Equal("e", (await fail.Map2Async(e => Task.FromResult(e.Message), () => Task.FromResult(3))).Match(_ => "", e => e));
 
-        Assert.Equal(["e"], fail.MapError(e => (IEnumerable<string>)[e.Message]).Match(_ => Array.Empty<string>(), e => e.ToArray()));
+        Assert.Equal(["e"], fail.MapError(e => [e.Message]).Match(_ => Array.Empty<string>(), e => e.ToArray()));
         Assert.Equal("e", fail.MapError(e => e.Message).Match(_ => "", e => e));
         Assert.Equal(["e"], (await fail.MapErrorAsync(e => Task.FromResult<IEnumerable<string>>([e.Message]))).Match(_ => Array.Empty<string>(), e => e.ToArray()));
         Assert.Equal("e", (await fail.MapErrorAsync(e => Task.FromResult(e.Message))).Match(_ => "", e => e));

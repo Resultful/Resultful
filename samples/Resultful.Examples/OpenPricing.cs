@@ -59,6 +59,6 @@ public sealed class OpenPricing
     /// <summary>The order form: Plus on Result&lt;T&gt; concatenates the string errors, so every failure is kept.</summary>
     public Result<Order> Check(OrderRequest request) =>
         ParseQty(request.Qty)
-            .Plus(Lookup(request.Sku), Catalog.Note(request.Note).MapError(e => (IEnumerable<string>)[e.Code()]))
+            .Plus(Lookup(request.Sku), Catalog.Note(request.Note).MapError(e => [e.Code()]))
             .Map(t => new Order(t.Item2.Sku, t.Item1, t.Item2.Price * t.Item1, t.Item3));
 }

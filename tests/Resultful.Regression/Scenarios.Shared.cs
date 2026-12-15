@@ -32,7 +32,7 @@ public static partial class Scenarios
 
         Scenario.Of("S18", "widened to Result<T>, only the leaf's name survives", "widen:Ada,CustomerNotFound,Suspended,Unverified ctx:n/a", () =>
         {
-            var widened = CustomerIds.Select(id => (Result<Customer>)Customers.Find(id).MapError(e => (IEnumerable<string>)[e.GetType().Name]));
+            var widened = CustomerIds.Select(id => Customers.Find(id).MapError(e => [e.GetType().Name]));
             return $"widen:{string.Join(',', widened.Select(r => r.Match(c => c.Name, e => string.Join(',', e))))} ctx:n/a";
         }),
 

@@ -61,7 +61,7 @@ public sealed class ResultExtensionsAsyncTests
 
         Assert.Equal("bad", (await tFail.MapError(e => string.Join(",", e))).Match(_ => "", e => e));
         Assert.Equal("BAD", (await tGenFail.MapError(e => e.Message.ToUpperInvariant())).Match(_ => "", e => e));
-        Assert.Equal(["bad"], (await tGenFail.MapError(e => (IEnumerable<string>)[e.Message])).Match(_ => Array.Empty<string>(), e => e.ToArray()));
+        Assert.Equal(["bad"], (await tGenFail.MapError(e => [e.Message])).Match(_ => Array.Empty<string>(), e => e.ToArray()));
         Assert.Equal(["BAD"], (await tVoidFail.MapError(e => e.Select(s => s.ToUpperInvariant()))).Match(_ => Array.Empty<string>(), e => e.ToArray()));
         Assert.Equal("bad", (await tVoidFail.MapError(e => string.Join(",", e))).Match(_ => "", e => e));
         Assert.Equal("BAD", (await tGenVoidFail.MapError(e => e.Message.ToUpperInvariant())).Match(_ => "", e => e));

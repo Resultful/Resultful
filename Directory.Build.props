@@ -7,6 +7,8 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <AnalysisLevel>latest-recommended</AnalysisLevel>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Run the IDE code-style rules in the build, so the severities in .editorconfig fail it like the compiler's. -->
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
     <Deterministic>true</Deterministic>
     <!-- CA1716 (identifiers shouldn't match keywords): Option (and the sample's Error) clash with VB keywords; renaming Option changes the public API. -->
     <NoWarn>$(NoWarn);CA1716</NoWarn>

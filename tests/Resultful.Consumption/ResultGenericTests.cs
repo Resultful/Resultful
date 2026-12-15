@@ -50,7 +50,7 @@ public sealed class ResultGenericTests
         Assert.Equal("10", (await ok.Map2Async(e => Task.FromResult(e.Message), x => Task.FromResult(x.ToString()))).Match(v => v, e => e));
 
         Assert.Equal("ERR", fail.MapError(e => e.Message.ToUpperInvariant()).Match(_ => "", e => e));
-        Assert.Equal(["err"], fail.MapError(e => (IEnumerable<string>)[e.Message]).Match(_ => Array.Empty<string>(), e => e.ToArray()));
+        Assert.Equal(["err"], fail.MapError(e => [e.Message]).Match(_ => Array.Empty<string>(), e => e.ToArray()));
         Assert.Equal("ERR", (await fail.MapErrorAsync(e => Task.FromResult(e.Message.ToUpperInvariant()))).Match(_ => "", e => e));
         Assert.Equal(["err"], (await fail.MapErrorAsync(e => Task.FromResult<IEnumerable<string>>([e.Message]))).Match(_ => Array.Empty<string>(), e => e.ToArray()));
 
