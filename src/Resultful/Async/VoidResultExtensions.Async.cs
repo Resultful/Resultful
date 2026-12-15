@@ -12,106 +12,96 @@ namespace Resultful
     {
         //ToOneOf
         /// <summary>Awaits <paramref name="value"/>, then returns the result as a <c>OneOf</c>: <c>T0</c> is the <see cref="Unit"/> of a success, <c>T1</c> is the errors.</summary>
-        /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="value">The task that produces the result.</param>
-        public static Task<OneOf<Unit, IEnumerable<string>>> ToOneOf<T>(this Task<VoidResult> value)
+        public static Task<OneOf<Unit, IEnumerable<string>>> ToOneOf(this Task<VoidResult> value)
             => value.Map(x => x.ToOneOf());
 
         /// <summary>Awaits <paramref name="value"/>, then returns the result as a <c>OneOf</c>: <c>T0</c> is the <see cref="Unit"/> of a success, <c>T1</c> is the error.</summary>
-        /// <typeparam name="T">The type of the value.</typeparam>
         /// <typeparam name="TError">The type of the error.</typeparam>
         /// <param name="value">The task that produces the result.</param>
-        public static Task<OneOf<Unit, TError>> ToOneOf<T, TError>(this Task<VoidResult<TError>> value)
+        public static Task<OneOf<Unit, TError>> ToOneOf<TError>(this Task<VoidResult<TError>> value)
             => value.Map(x => x.ToOneOf());
 
         //Switch on Task<Result<T>>
         /// <summary>Awaits <paramref name="value"/>, then calls <paramref name="successFunc"/> with <see cref="Unit.Value"/> on success, or <paramref name="errorFunc"/> with the errors on failure.</summary>
-        /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="value">The task that produces the result.</param>
         /// <param name="successFunc">Called on success.</param>
         /// <param name="errorFunc">Called with the errors on failure.</param>
-        public static Task Switch<T>(this Task<VoidResult> value, Action<Unit> successFunc, Action<IEnumerable<string>> errorFunc)
+        public static Task Switch(this Task<VoidResult> value, Action<Unit> successFunc, Action<IEnumerable<string>> errorFunc)
             => value.Discard(item => item.Switch(
                 successFunc.ThrowIfDefault(nameof(successFunc)),
                 errorFunc.ThrowIfDefault(nameof(errorFunc))));
 
         /// <summary>Awaits <paramref name="value"/>, then calls <paramref name="successFunc"/> with <see cref="Unit.Value"/> on success, or <paramref name="errorFunc"/> with the errors on failure, and returns a task that completes when the call's task does.</summary>
-        /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="value">The task that produces the result.</param>
         /// <param name="successFunc">Called on success.</param>
         /// <param name="errorFunc">Called with the errors on failure.</param>
-        public static Task SwitchAsync<T>(this Task<VoidResult> value, Func<Unit, Task> successFunc, Func<IEnumerable<string>, Task> errorFunc)
+        public static Task SwitchAsync(this Task<VoidResult> value, Func<Unit, Task> successFunc, Func<IEnumerable<string>, Task> errorFunc)
             => value.DiscardAsync(item => item.Match(
                 successFunc.ThrowIfDefault(nameof(successFunc)),
                 errorFunc.ThrowIfDefault(nameof(errorFunc))));
 
         //Match on Task<Option<T>>
         /// <summary>Awaits <paramref name="value"/>, then calls <paramref name="successFunc"/> with <see cref="Unit.Value"/> on success, or <paramref name="errorFunc"/> with the errors on failure, and returns its task.</summary>
-        /// <typeparam name="T">The type of the value.</typeparam>
         /// <typeparam name="TResult">The type both functions return.</typeparam>
         /// <param name="value">The task that produces the result.</param>
         /// <param name="successFunc">Called on success.</param>
         /// <param name="errorFunc">Called with the errors on failure.</param>
-        public static Task<TResult> MatchAsync<T, TResult>(this Task<VoidResult> value, Func<Unit, Task<TResult>> successFunc, Func<IEnumerable<string>, Task<TResult>> errorFunc)
+        public static Task<TResult> MatchAsync<TResult>(this Task<VoidResult> value, Func<Unit, Task<TResult>> successFunc, Func<IEnumerable<string>, Task<TResult>> errorFunc)
             => value.Bind(item => item.MatchAsync(
                 successFunc.ThrowIfDefault(nameof(successFunc)),
                 errorFunc.ThrowIfDefault(nameof(errorFunc))));
 
         /// <summary>Awaits <paramref name="value"/>, then calls <paramref name="successFunc"/> with <see cref="Unit.Value"/> on success, or <paramref name="errorFunc"/> with the errors on failure, and returns what it returns.</summary>
-        /// <typeparam name="T">The type of the value.</typeparam>
         /// <typeparam name="TResult">The type both functions return.</typeparam>
         /// <param name="value">The task that produces the result.</param>
         /// <param name="successFunc">Called on success.</param>
         /// <param name="errorFunc">Called with the errors on failure.</param>
-        public static Task<TResult> Match<T, TResult>(this Task<VoidResult> value, Func<Unit, TResult> successFunc, Func<IEnumerable<string>, TResult> errorFunc)
+        public static Task<TResult> Match<TResult>(this Task<VoidResult> value, Func<Unit, TResult> successFunc, Func<IEnumerable<string>, TResult> errorFunc)
             => value.Map(item => item.Match(
                 successFunc.ThrowIfDefault(nameof(successFunc)),
                 errorFunc.ThrowIfDefault(nameof(errorFunc))));
 
         //Switch on Task<Result<T, TError>>
         /// <summary>Awaits <paramref name="value"/>, then calls <paramref name="successFunc"/> with <see cref="Unit.Value"/> on success, or <paramref name="errorFunc"/> with the error on failure.</summary>
-        /// <typeparam name="T">The type of the value.</typeparam>
         /// <typeparam name="TError">The type of the error.</typeparam>
         /// <param name="value">The task that produces the result.</param>
         /// <param name="successFunc">Called on success.</param>
         /// <param name="errorFunc">Called with the error on failure.</param>
-        public static Task Switch<T, TError>(this Task<VoidResult<TError>> value, Action<Unit> successFunc, Action<TError> errorFunc)
+        public static Task Switch<TError>(this Task<VoidResult<TError>> value, Action<Unit> successFunc, Action<TError> errorFunc)
             => value.Discard(item => item.Switch(
                 successFunc.ThrowIfDefault(nameof(successFunc)),
                 errorFunc.ThrowIfDefault(nameof(errorFunc))));
 
         /// <summary>Awaits <paramref name="value"/>, then calls <paramref name="successFunc"/> with <see cref="Unit.Value"/> on success, or <paramref name="errorFunc"/> with the error on failure, and returns a task that completes when the call's task does.</summary>
-        /// <typeparam name="T">The type of the value.</typeparam>
         /// <typeparam name="TError">The type of the error.</typeparam>
         /// <param name="value">The task that produces the result.</param>
         /// <param name="successFunc">Called on success.</param>
         /// <param name="errorFunc">Called with the error on failure.</param>
-        public static Task SwitchAsync<T, TError>(this Task<VoidResult<TError>> value, Func<Unit, Task> successFunc, Func<TError, Task> errorFunc)
+        public static Task SwitchAsync<TError>(this Task<VoidResult<TError>> value, Func<Unit, Task> successFunc, Func<TError, Task> errorFunc)
             => value.DiscardAsync(item => item.Match(
                 successFunc.ThrowIfDefault(nameof(successFunc)),
                 errorFunc.ThrowIfDefault(nameof(errorFunc))));
 
         //Match on Task<Result<T, TError>>
         /// <summary>Awaits <paramref name="value"/>, then calls <paramref name="successFunc"/> with <see cref="Unit.Value"/> on success, or <paramref name="errorFunc"/> with the error on failure, and returns its task.</summary>
-        /// <typeparam name="T">The type of the value.</typeparam>
         /// <typeparam name="TError">The type of the error.</typeparam>
         /// <typeparam name="TResult">The type both functions return.</typeparam>
         /// <param name="value">The task that produces the result.</param>
         /// <param name="successFunc">Called on success.</param>
         /// <param name="errorFunc">Called with the error on failure.</param>
-        public static Task<TResult> MatchAsync<T, TError, TResult>(this Task<VoidResult<TError>> value, Func<Unit, Task<TResult>> successFunc, Func<TError, Task<TResult>> errorFunc)
+        public static Task<TResult> MatchAsync<TError, TResult>(this Task<VoidResult<TError>> value, Func<Unit, Task<TResult>> successFunc, Func<TError, Task<TResult>> errorFunc)
             => value.Bind(item => item.MatchAsync(
                 successFunc.ThrowIfDefault(nameof(successFunc)),
                 errorFunc.ThrowIfDefault(nameof(errorFunc))));
 
         /// <summary>Awaits <paramref name="value"/>, then calls <paramref name="successFunc"/> with <see cref="Unit.Value"/> on success, or <paramref name="errorFunc"/> with the error on failure, and returns what it returns.</summary>
-        /// <typeparam name="T">The type of the value.</typeparam>
         /// <typeparam name="TError">The type of the error.</typeparam>
         /// <typeparam name="TResult">The type both functions return.</typeparam>
         /// <param name="value">The task that produces the result.</param>
         /// <param name="successFunc">Called on success.</param>
         /// <param name="errorFunc">Called with the error on failure.</param>
-        public static Task<TResult> Match<T, TError, TResult>(this Task<VoidResult<TError>> value, Func<Unit, TResult> successFunc, Func<TError, TResult> errorFunc)
+        public static Task<TResult> Match<TError, TResult>(this Task<VoidResult<TError>> value, Func<Unit, TResult> successFunc, Func<TError, TResult> errorFunc)
             => value.Map(item => item.Match(
                 successFunc.ThrowIfDefault(nameof(successFunc)),
                 errorFunc.ThrowIfDefault(nameof(errorFunc))));
@@ -166,7 +156,7 @@ namespace Resultful
         /// <param name="value">The task that produces the result.</param>
         /// <param name="errorMapFunc">Maps the error.</param>
         /// <param name="mapFunc">Gives the new value.</param>
-        public static Task<Result<TResult, TErrorResult>> Map2Async<TResult, TError, TErrorResult>(this Task<VoidResult<TError>> value, Func<TError, Task<TErrorResult>> errorMapFunc, Func<Task<TResult>> mapFunc)
+        public static Task<Result<TResult, TErrorResult>> Map2Async<TResult, TError, TErrorResult>(this Task<VoidResult<TError>> value, Func<TError, Task<TErrorResult>> errorMapFunc, Func<Unit, Task<TResult>> mapFunc)
             => value.Bind(item => item.Map2Async(errorMapFunc, mapFunc));
 
         //MapAsync on VoidResult
@@ -213,7 +203,7 @@ namespace Resultful
         /// <param name="value">The task that produces the result.</param>
         /// <param name="errorMapFunc">Maps the errors.</param>
         /// <param name="mapFunc">Gives the new value.</param>
-        public static Task<Result<TResult, TError>> Map2Async<TResult, TError>(this Task<VoidResult> value, Func<IEnumerable<string>, Task<TError>> errorMapFunc, Func<Task<TResult>> mapFunc)
+        public static Task<Result<TResult, TError>> Map2Async<TResult, TError>(this Task<VoidResult> value, Func<IEnumerable<string>, Task<TError>> errorMapFunc, Func<Unit, Task<TResult>> mapFunc)
             => value.Bind(item => item.Map2Async(errorMapFunc, mapFunc));
 
         //MapErrorAync on VoidResult
@@ -229,7 +219,7 @@ namespace Resultful
         /// <param name="value">The task that produces the result.</param>
         /// <param name="errorMapFunc">Maps the errors.</param>
         public static async Task<VoidResult<TErrorResult>> MapErrorAsync<TErrorResult>(this Task<VoidResult> value, Func<IEnumerable<string>, Task<TErrorResult>> errorMapFunc)
-            => await value.Bind(item => item.Map2Async(errorMapFunc, () => Task.FromResult(Unit.Value))).ConfigureAwait(false);
+            => await value.Bind(item => item.Map2Async(errorMapFunc, Task.FromResult)).ConfigureAwait(false);
 
         //MapErrorAsync on VoidResult<Terror>
         /// <summary>Awaits <paramref name="value"/>, then: on failure, returns the error <paramref name="errorMapFunc"/> gives for the error. A success keeps its value and <paramref name="errorMapFunc"/> isn't called.</summary>

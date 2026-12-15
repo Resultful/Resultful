@@ -130,6 +130,11 @@ public sealed class OptionTests
 
         // Unroll / UnwrapAsync / WhenAll
         Assert.Equal([1, 2, 3], items.Unroll().Or([]).ToArray());
+        // Unroll is all or nothing, like Unroll over results; Values keeps what is there.
+        IEnumerable<Option<int>> gappy = [1.Some(), Option<int>.None, 3.Some()];
+        Assert.False(gappy.Unroll().Match(_ => true, _ => false));
+        Assert.Equal([1, 3], gappy.Values().ToArray());
+        Assert.Equal([], Array.Empty<Option<int>>().Unroll().Or([-1]).ToArray());
         Assert.Equal(42, (await Option.Some<Task<int>>(Task.FromResult(42)).UnwrapAsync()).Or(-1));
         IEnumerable<Option<Task<int>>> asyncOpts = [Option.Some<Task<int>>(Task.FromResult(1)), Option.Some<Task<int>>(Task.FromResult(2))];
         var allOpts = await asyncOpts.WhenAll();

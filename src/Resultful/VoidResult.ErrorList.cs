@@ -135,9 +135,9 @@ namespace Resultful
         /// <typeparam name="TError">The type of the error.</typeparam>
         /// <param name="errorMapFunc">Maps the errors.</param>
         /// <param name="mapFunc">Gives the new value.</param>
-        public Task<Result<TResult, TError>> Map2Async<TResult, TError>(Func<IEnumerable<string>, Task<TError>> errorMapFunc, Func<Task<TResult>> mapFunc)
+        public Task<Result<TResult, TError>> Map2Async<TResult, TError>(Func<IEnumerable<string>, Task<TError>> errorMapFunc, Func<Unit, Task<TResult>> mapFunc)
             => Match(
-                async success => (await mapFunc().ConfigureAwait(false)).Ok<TResult, TError>(),
+                async success => (await mapFunc(success).ConfigureAwait(false)).Ok<TResult, TError>(),
                 async errors => (await errorMapFunc(errors).ConfigureAwait(false)).Fail<TResult, TError>());
 
         /// <summary>On failure, returns the error <paramref name="errorMapFunc"/> gives for the errors. A success keeps its value and <paramref name="errorMapFunc"/> isn't called.</summary>

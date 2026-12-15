@@ -22,13 +22,20 @@ public sealed partial class PublicApiCoverageTests
     public void Every_public_member_is_exercised_by_consumption_tests()
     {
         var projectDir = Path.Combine(AssemblyPaths.RepoRootDir, "src", "Resultful");
-        var publicMembers = new List<(string RawLine, string Key)>();
+        var lines = new List<string>();
         foreach (var file in new[] { "PublicAPI.Shipped.txt", "PublicAPI.Unshipped.txt" })
         {
             var path = Path.Combine(projectDir, file);
             Assert.True(File.Exists(path), $"{file} not found at {path}");
-            publicMembers.AddRange(ParseApiMembers(File.ReadAllLines(path)));
+            lines.AddRange(File.ReadAllLines(path));
         }
+
+        // A *REMOVED* line in Unshipped takes a shipped member out of the surface.
+        var removed = lines
+            .Where(l => l.StartsWith("*REMOVED*", StringComparison.Ordinal))
+            .Select(l => l["*REMOVED*".Length..].Trim())
+            .ToHashSet(StringComparer.Ordinal);
+        var publicMembers = ParseApiMembers([.. lines.Where(l => !removed.Contains(l.Trim()))]);
 
         Assert.NotEmpty(publicMembers);
 

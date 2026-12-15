@@ -56,8 +56,8 @@ public sealed class ResultExtensionsAsyncTests
 
         Assert.Equal("10", (await tOk.Map2Async(e => Task.FromResult(string.Join(",", e)), x => Task.FromResult(x.ToString()))).Match(v => v, e => e));
         Assert.Equal("10", (await tGenOk.Map2Async(e => Task.FromResult(e.Message), x => Task.FromResult(x.ToString()))).Match(v => v, e => e));
-        Assert.Equal(7, (await tVoidOk.Map2Async(e => Task.FromResult(string.Join(",", e)), () => Task.FromResult(7))).Match(v => v, _ => -1));
-        Assert.Equal(7, (await tGenVoidOk.Map2Async(e => Task.FromResult(e.Message), () => Task.FromResult(7))).Match(v => v, _ => -1));
+        Assert.Equal(7, (await tVoidOk.Map2Async(e => Task.FromResult(string.Join(",", e)), _ => Task.FromResult(7))).Match(v => v, _ => -1));
+        Assert.Equal(7, (await tGenVoidOk.Map2Async(e => Task.FromResult(e.Message), _ => Task.FromResult(7))).Match(v => v, _ => -1));
 
         Assert.Equal("bad", (await tFail.MapError(e => string.Join(",", e))).Match(_ => "", e => e));
         Assert.Equal("BAD", (await tGenFail.MapError(e => e.Message.ToUpperInvariant())).Match(_ => "", e => e));
@@ -76,13 +76,13 @@ public sealed class ResultExtensionsAsyncTests
         // Match / MatchAsync / Switch / SwitchAsync / ToOneOf
         Assert.Equal(10, await tOk.Match(v => v, _ => -1));
         Assert.Equal(10, await tGenOk.Match(v => v, _ => -1));
-        Assert.Equal(1, await tVoidOk.Match<Unit, int>(_ => 1, _ => 0));
-        Assert.Equal(1, await tGenVoidOk.Match<Unit, TestError, int>(_ => 1, _ => 0));
+        Assert.Equal(1, await tVoidOk.Match(_ => 1, _ => 0));
+        Assert.Equal(1, await tGenVoidOk.Match(_ => 1, _ => 0));
 
         Assert.Equal(10, await tOk.MatchAsync(v => Task.FromResult(v), _ => Task.FromResult(-1)));
         Assert.Equal(10, await tGenOk.MatchAsync(v => Task.FromResult(v), _ => Task.FromResult(-1)));
-        Assert.Equal(1, await tVoidOk.MatchAsync<Unit, int>(_ => Task.FromResult(1), _ => Task.FromResult(0)));
-        Assert.Equal(1, await tGenVoidOk.MatchAsync<Unit, TestError, int>(_ => Task.FromResult(1), _ => Task.FromResult(0)));
+        Assert.Equal(1, await tVoidOk.MatchAsync(_ => Task.FromResult(1), _ => Task.FromResult(0)));
+        Assert.Equal(1, await tGenVoidOk.MatchAsync(_ => Task.FromResult(1), _ => Task.FromResult(0)));
 
         var calls = new List<string>();
         Task Record(string call)
@@ -93,13 +93,13 @@ public sealed class ResultExtensionsAsyncTests
 
         await tOk.Switch(v => calls.Add($"switch:{v}"), _ => calls.Add("switch:error"));
         await tGenOk.Switch(v => calls.Add($"genSwitch:{v}"), _ => calls.Add("genSwitch:error"));
-        await tVoidOk.Switch<Unit>(_ => calls.Add("voidSwitch"), _ => calls.Add("voidSwitch:error"));
-        await tGenVoidOk.Switch<Unit, TestError>(_ => calls.Add("genVoidSwitch"), _ => calls.Add("genVoidSwitch:error"));
+        await tVoidOk.Switch(_ => calls.Add("voidSwitch"), _ => calls.Add("voidSwitch:error"));
+        await tGenVoidOk.Switch(_ => calls.Add("genVoidSwitch"), _ => calls.Add("genVoidSwitch:error"));
 
         await tOk.SwitchAsync(v => Record($"switchAsync:{v}"), _ => Record("switchAsync:error"));
         await tGenOk.SwitchAsync(v => Record($"genSwitchAsync:{v}"), _ => Record("genSwitchAsync:error"));
-        await tVoidOk.SwitchAsync<Unit>(_ => Record("voidSwitchAsync"), _ => Record("voidSwitchAsync:error"));
-        await tGenVoidOk.SwitchAsync<Unit, TestError>(_ => Record("genVoidSwitchAsync"), _ => Record("genVoidSwitchAsync:error"));
+        await tVoidOk.SwitchAsync(_ => Record("voidSwitchAsync"), _ => Record("voidSwitchAsync:error"));
+        await tGenVoidOk.SwitchAsync(_ => Record("genVoidSwitchAsync"), _ => Record("genVoidSwitchAsync:error"));
 
         Assert.Equal(
             ["switch:10", "genSwitch:10", "voidSwitch", "genVoidSwitch",
@@ -109,8 +109,8 @@ public sealed class ResultExtensionsAsyncTests
 
         Assert.True((await tOk.ToOneOf()).IsT0);
         Assert.True((await tGenOk.ToOneOf()).IsT0);
-        Assert.True((await tVoidOk.ToOneOf<Unit>()).IsT0);
-        Assert.True((await tGenVoidOk.ToOneOf<Unit, TestError>()).IsT0);
+        Assert.True((await tVoidOk.ToOneOf()).IsT0);
+        Assert.True((await tGenVoidOk.ToOneOf()).IsT0);
 
         // Tee / TeeAsync / TeeError / TeeErrorAsync
         Assert.Equal(10, (await tOk.Tee(v => calls.Add($"tee:{v}"))).Match(v => v, _ => -1));
@@ -172,8 +172,8 @@ public sealed class ResultExtensionsAsyncTests
         Assert.True((await Task.FromResult(Result.Ok<VoidResult<TestError>>()).Flatten()).Match(_ => true, _ => false));
 
         // Unwrap / UnwrapAsync
-        Assert.True((await Task.CompletedTask.Ok().Unwrap<int>()).Match(_ => true, _ => false));
-        Assert.Equal(42, (await Task.FromResult(42).Ok().Unwrap()).Match(v => v, _ => -1));
+        Assert.True((await Task.CompletedTask.Ok().UnwrapAsync()).Match(_ => true, _ => false));
+        Assert.Equal(42, (await Task.FromResult(42).Ok().UnwrapAsync()).Match(v => v, _ => -1));
         Assert.Equal(42, (await Task.FromResult(42).Ok<Task<int>, TestError>().UnwrapAsync()).Match(v => v, _ => -1));
         Assert.Equal("e", (await Task.FromResult(new TestError("e")).Fail<int, Task<TestError>>().UnwrapAsync()).Match(_ => "", e => e.Message));
         Assert.True((await Task.CompletedTask.Ok<Task, TestError>().UnwrapAsync()).Match(_ => true, _ => false));
@@ -213,7 +213,7 @@ public sealed class ResultExtensionsAsyncTests
 
         Assert.Equal(6, (await nums.TryReduceAsync((a, b) => Task.FromResult(a + b))).Or(0.Ok()).Match(v => v, _ => -1));
         Assert.Equal(6, (await gNums.TryReduceAsync((a, b) => Task.FromResult(a + b))).Or(0.Ok<int, TestError>()).Match(v => v, _ => -1));
-        Assert.Equal(6, (await gNums.TryReduceAsync((a, b) => Task.FromResult(a + b), Merge)).Or(0.Ok<int, TestError>()).Match(v => v, _ => -1));
+        Assert.Equal(6, (await gNums.TryReduceAsync(Merge, (a, b) => Task.FromResult(a + b))).Or(0.Ok<int, TestError>()).Match(v => v, _ => -1));
         Assert.Equal(6, (await nums.TryReduceUntilAsync((a, b) => Task.FromResult(a + b))).Or(0.Ok()).Match(v => v, _ => -1));
         Assert.Equal(6, (await gNums.TryReduceUntilAsync((a, b) => Task.FromResult(a + b))).Or(0.Ok<int, TestError>()).Match(v => v, _ => -1));
 
@@ -286,7 +286,7 @@ public sealed class ResultExtensionsAsyncTests
         Assert.Equal("a; b", (await gMixed.ReduceAsync(AddAsync)).Error());
         Assert.Equal("a+b", (await gMixed.ReduceAsync(Merge, AddAsync)).Error());
         Assert.Equal("a; b", (await gMixed.TryReduceAsync(AddAsync)).Map(r => r.Error()).Or(""));
-        Assert.Equal("a+b", (await gMixed.TryReduceAsync(AddAsync, Merge)).Map(r => r.Error()).Or(""));
+        Assert.Equal("a+b", (await gMixed.TryReduceAsync(Merge, AddAsync)).Map(r => r.Error()).Or(""));
         Assert.Equal(4, aggrCalls);
 
         // Empty input: Fold gives the seed, Reduce throws, TryReduce gives None.
@@ -427,7 +427,7 @@ public sealed class ResultExtensionsAsyncTests
         Assert.Equal("e", (await gFailed.DiscardValue()).Error());
 
         // A failed Task-valued result is not awaited, and keeps its errors.
-        Assert.Equal(["e"], (await Result.Fail<Task<int>>("e").Unwrap()).Errors());
+        Assert.Equal(["e"], (await Result.Fail<Task<int>>("e").UnwrapAsync()).Errors());
         Assert.Equal("e", (await new TestError("e").Fail<Task<int>, TestError>().UnwrapAsync()).Error());
     }
 }

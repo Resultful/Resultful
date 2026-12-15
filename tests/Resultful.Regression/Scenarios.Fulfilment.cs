@@ -39,7 +39,7 @@ public static partial class Scenarios
         }),
 
         // Discounts and loyalty points are Options: there is a value or there isn't, and no error to report.
-        Scenario.Of("B13", "a discount code and loyalty points", "off:4.00|0.00 fallback:0.10 vouchers:1|none both:0.10+120 points:130|10 codes:0.10 linq:12.00 percent:10.00 nullable:none|7", () =>
+        Scenario.Of("B13", "a discount code and loyalty points", "off:4.00|0.00 fallback:0.10 vouchers:1|none both:0.10+120 points:130|10 codes:none|0.10 linq:12.00 percent:10.00 nullable:none|7", () =>
         {
             var save10 = Catalog.Discount("SAVE10");
             var nope = Catalog.Discount("NOPE");
@@ -49,8 +49,9 @@ public static partial class Scenarios
             var vouchers = $"{VouchersFor("C-1")}|{VouchersFor("C-2")}";
             var both = save10.Plus(Points("C-1")).Match(t => $"{Catalog.Money(t.Item1)}+{t.Item2}", _ => "none");
             var points = $"{Points("C-1").Fold(10, (welcome, p) => welcome + p)}|{Points("C-2").Fold(10, (welcome, p) => welcome + p)}";
-            // Unroll over Options drops the Nones (over Results, one failure fails the lot): the unknown code vanishes.
-            var codes = DiscountCodes.Select(Catalog.Discount).Unroll().Match(rates => string.Join('+', rates.Select(Catalog.Money)), _ => "none");
+            // Unroll is all or nothing, like Unroll over Results: one unknown code gives None. Values keeps the codes that exist.
+            var rates = DiscountCodes.Select(Catalog.Discount).ToArray();
+            var codes = $"{rates.Unroll().Match(found => string.Join('+', found.Select(Catalog.Money)), _ => "none")}|{string.Join('+', rates.Values().Select(Catalog.Money))}";
             var linq = (from rate in save10 from p in Points("C-1") select p * rate).Match(Catalog.Money, _ => "none");
             var percent = (from rate in save10 select rate * 100m).Match(Catalog.Money, _ => "none");
             int? noReferrals = null, referrals = 7;

@@ -410,15 +410,14 @@ namespace Resultful
         /// <summary>On success, awaits the task the result holds and returns its value as a success. A failure keeps the errors.</summary>
         /// <typeparam name="T">The type of the value.</typeparam>
         /// <param name="value">The result.</param>
-        public static Task<Result<T>> Unwrap<T>(this Result<Task<T>> value)
+        public static Task<Result<T>> UnwrapAsync<T>(this Result<Task<T>> value)
             => value.Match(
                 async item => (await item.ConfigureAwait(false)).Ok(),
                 errors => Task.FromResult(errors.Fail<T>()));
 
         /// <summary>On success, awaits the task the result holds and returns a success with no value. A failure keeps the errors.</summary>
-        /// <typeparam name="T">Not used. It can't be inferred, so the caller names it.</typeparam>
         /// <param name="value">The result.</param>
-        public static Task<VoidResult> Unwrap<T>(this Result<Task> value)
+        public static Task<VoidResult> UnwrapAsync(this Result<Task> value)
             => value.Match(
                 async item =>
                 {
@@ -868,7 +867,7 @@ namespace Resultful
         /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
         /// <param name="mergeFunc">Merges two errors into one.</param>
         public static Task<Option<Result<T, TError>>> TryReduceAsync<T, TError>(this IEnumerable<Result<T, TError>> values,
-            Func<T, T, Task<T>> aggrFunc, Func<TError, TError, TError> mergeFunc)
+            Func<TError, TError, TError> mergeFunc, Func<T, T, Task<T>> aggrFunc)
             => values.ThrowIfDefault(nameof(values)).TryReduceAsync(
                 (acc, value) => AggrHelper.FuncAsync(acc, value, aggrFunc, mergeFunc));
 

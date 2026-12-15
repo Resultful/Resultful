@@ -306,6 +306,38 @@ namespace Resultful
         public static Result<T, TError> ReduceUntil<T, TError>(this IEnumerable<Result<T, TError>> values) where T : IPlus<T, T>
             => values.ReduceUntil((acc, item) => PlusHelper.Plus(acc, item));
 
+        //TryReduce on Result<T, TError>
+        /// <summary>Combines the values in order with <paramref name="aggrFunc"/>. If any result fails, returns a failure with the errors of every failed result, merged with <paramref name="mergeFunc"/>. Returns None if there are no items.</summary>
+        /// <typeparam name="T">The type of the value.</typeparam>
+        /// <typeparam name="TError">The type of the error.</typeparam>
+        /// <param name="values">The results.</param>
+        /// <param name="mergeFunc">Merges two errors into one.</param>
+        /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
+        public static Option<Result<T, TError>> TryReduce<T, TError>(this IEnumerable<Result<T, TError>> values,
+            Func<TError, TError, TError> mergeFunc, Func<T, T, T> aggrFunc)
+            => values.ThrowIfDefault(nameof(values)).TryReduce(
+                (acc, value) => AggrHelper.Func(acc, value, aggrFunc, mergeFunc));
+
+        /// <summary>Combines the values in order with <paramref name="aggrFunc"/>. If any result fails, returns a failure with the errors of every failed result, merged with <typeparamref name="TError"/>'s <c>Plus</c>. Returns None if there are no items.</summary>
+        /// <typeparam name="T">The type of the value.</typeparam>
+        /// <typeparam name="TError">The type of the error.</typeparam>
+        /// <param name="values">The results.</param>
+        /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
+        public static Option<Result<T, TError>> TryReduce<T, TError>(this IEnumerable<Result<T, TError>> values,
+            Func<T, T, T> aggrFunc) where TError : IPlus<TError, TError>
+            => values.TryReduce(PlusHelper.Plus, aggrFunc);
+
+        //TryReduceUntil on Result<T, TError>
+        /// <summary>Combines the values in order with <paramref name="aggrFunc"/>, stopping at the first failure, which is returned. Returns None if there are no items.</summary>
+        /// <typeparam name="T">The type of the value.</typeparam>
+        /// <typeparam name="TError">The type of the error.</typeparam>
+        /// <param name="values">The results.</param>
+        /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
+        public static Option<Result<T, TError>> TryReduceUntil<T, TError>(this IEnumerable<Result<T, TError>> values,
+            Func<T, T, T> aggrFunc)
+            => values.ThrowIfDefault(nameof(values)).TryReduceUntil(
+                (acc, value) => AggrHelper.FuncUntil(acc, value, aggrFunc));
+
         //FoldUntil on Result<T, TError>
         /// <summary>Combines <paramref name="seed"/> and the values in order with <paramref name="aggrFunc"/>. Stops after the first failure, which is returned. At most one more result is read.</summary>
         /// <typeparam name="TResult">The type of the accumulated value.</typeparam>
@@ -391,6 +423,24 @@ namespace Resultful
         public static Result<T> ReduceUntil<T>(this IEnumerable<Result<T>> values, Func<T, T, T> plusFunc)
             => values.ThrowIfDefault(nameof(values)).ReduceUntil(
                 (acc, value) => AggrHelper.FuncUntil(acc, value, plusFunc));
+
+        //TryReduce on Result<T>
+        /// <summary>Combines the values in order with <paramref name="aggrFunc"/>. If any result fails, returns a failure with the errors of every failed result, in order. Returns None if there are no items.</summary>
+        /// <typeparam name="T">The type of the value.</typeparam>
+        /// <param name="values">The results.</param>
+        /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
+        public static Option<Result<T>> TryReduce<T>(this IEnumerable<Result<T>> values, Func<T, T, T> aggrFunc)
+            => values.ThrowIfDefault(nameof(values)).TryReduce(
+                (acc, value) => AggrHelper.Func(acc, value, aggrFunc));
+
+        //TryReduceUntil on Result<T>
+        /// <summary>Combines the values in order with <paramref name="aggrFunc"/>, stopping at the first failure, which is returned. Returns None if there are no items.</summary>
+        /// <typeparam name="T">The type of the value.</typeparam>
+        /// <param name="values">The results.</param>
+        /// <param name="aggrFunc">Combines the accumulated value with the next value.</param>
+        public static Option<Result<T>> TryReduceUntil<T>(this IEnumerable<Result<T>> values, Func<T, T, T> aggrFunc)
+            => values.ThrowIfDefault(nameof(values)).TryReduceUntil(
+                (acc, value) => AggrHelper.FuncUntil(acc, value, aggrFunc));
 
         //FoldUntil on Result<T>
         /// <summary>Combines <paramref name="seed"/> and the values in order with <paramref name="aggrFunc"/>. Stops after the first failure, which is returned. At most one more result is read.</summary>
