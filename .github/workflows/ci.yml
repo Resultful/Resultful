@@ -167,12 +167,22 @@ jobs:
       - name: Audit workflows (zizmor)
         run: uvx zizmor@1.31.1 --offline --format github .
 
+  # foundations' docs check (docs/repo-docs.md): links, forbidden text, plan headings and word budgets.
+  # Errors fail the job; set strict to true once the repository has no warnings.
+  docs:
+    permissions:
+      contents: read
+    uses: rtkelly-labs/foundations/.github/workflows/docs.yml@3e38382711311adc0ea879883e39c3e83f754eb8
+    with:
+      foundations-ref: 3e38382711311adc0ea879883e39c3e83f754eb8
+      strict: false
+
   # The one required check: passes only if every job above passed. New jobs go in its `needs`, not in branch protection.
   # release.yml publishes only a commit whose `ci` check passed (decision 22); this workflow never publishes.
   ci:
     name: ci
     if: always()
-    needs: [ build, compat, compat_net481, lint ]
+    needs: [ build, compat, compat_net481, lint, docs ]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions: {}
